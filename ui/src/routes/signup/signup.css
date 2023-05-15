@@ -1,0 +1,92 @@
+.signupPageWrapper {
+  width: 100%;
+  height: 100vh;
+  background-size: cover;
+}
+.signupPageWrapper hr {
+  border: none;
+  height: 1px;
+  background-color: #fafafa;
+}
+.signupPageWrapper label {
+  font-size: 14px;
+  display: block;
+  text-align: center;
+}
+.signupPageWrapper ::-webkit-scrollbar {
+  display: none;
+}
+
+.signupFormWrapper {
+  display: flex;
+  flex-direction: column;
+  justify-content: start;
+  align-items: center;
+  height: 76vh;
+  overflow-y: scroll;
+  margin: 10vh 0;
+}
+.signupFormWrapper .logo {
+  width: 80%;
+  background-color: #cacaca;
+  color: #0e0e0e;
+  font-size: 56px;
+  text-align: center;
+  padding: 32px 24px;
+  font-family: "Poiret One", cursive;
+  border-radius: 8px;
+}
+.signupFormWrapper .logo span {
+  padding: 8px 0.9vh;
+  font-family: inherit;
+}
+.signupFormWrapper .logo .logoRed {
+  color: red;
+}
+.signupFormWrapper .signupInput {
+  width: 80%;
+  border: 2px solid #acacac;
+  background: transparent;
+  font-family: "Inter", "Arial", "Helvetica Neue", system-ui;
+  font-size: 18px;
+  color: #acacac;
+  padding: 12px 8px;
+}
+.signupFormWrapper input[type=submit] {
+  background-color: #0065af;
+  border-radius: 0.4rem;
+  color: #fafafa;
+}
+.signupFormWrapper input[type=date] {
+  width: 80%;
+  border: 2px solid #acacac;
+  background: transparent;
+  font-family: "Inter", "Arial", "Helvetica Neue", system-ui;
+  font-size: 18px;
+  color: #acacac;
+  padding: 12px 8px;
+  min-height: 48px;
+}
+.signupFormWrapper .error {
+  display: none;
+  background: #ff004c;
+  width: 80%;
+  border-radius: 0.4rem;
+  border: none;
+  color: #fafafa;
+  text-align: center;
+  padding: 8px 12px;
+  font-size: 14px;
+}
+.signupFormWrapper #resetPasswordInfo {
+  display: none;
+}
+.signupFormWrapper .extraInfo {
+  width: 80%;
+  text-align: left;
+  font-size: 14px;
+  margin-top: 16px;
+}
+.signupFormWrapper .extraInfo a {
+  font-size: 14px;
+}/*# sourceMappingURL=signup.css.map */

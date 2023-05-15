@@ -1,0 +1,68 @@
+.loginPageWrapper {
+  width: 100%;
+  height: 100vh;
+  background-size: cover;
+  background: radial-gradient(circle at bottom left, #0e0e0e 10%, transparent);
+}
+
+.loginFormWrapper {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  height: 98vh;
+}
+.loginFormWrapper .logo {
+  width: 60%;
+  background-color: #cacaca;
+  color: #0e0e0e;
+  font-size: 56px;
+  text-align: center;
+  padding: 32px 24px;
+  font-family: "Poiret One", cursive;
+  border-radius: 8px;
+}
+.loginFormWrapper .logo span {
+  padding: 8px 12px;
+  font-family: inherit;
+}
+.loginFormWrapper .logo .logoRed {
+  color: red;
+}
+.loginFormWrapper .loginInput {
+  width: 60%;
+  border: 1px solid #acacac;
+  background: transparent;
+  font-family: "Inter", "Arial", "Helvetica Neue", system-ui;
+  font-size: 18px;
+  color: #acacac;
+  padding: 12px 8px;
+}
+.loginFormWrapper input[type=submit] {
+  background-color: #0065af;
+  border-radius: 0.4rem;
+  color: #fafafa;
+}
+.loginFormWrapper #errorInfo {
+  display: none;
+  background: #ff004c;
+  width: 60%;
+  border-radius: 0.4rem;
+  border: none;
+  color: #fafafa;
+  text-align: center;
+  padding: 8px 12px;
+  font-size: 14px;
+}
+.loginFormWrapper #resetPasswordInfo {
+  display: none;
+}
+.loginFormWrapper .extraInfo {
+  width: 60%;
+  text-align: left;
+  font-size: 14px;
+  margin-top: 16px;
+}
+.loginFormWrapper .extraInfo a {
+  font-size: 14px;
+}/*# sourceMappingURL=home.css.map */

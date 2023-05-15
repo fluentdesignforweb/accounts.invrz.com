@@ -1,0 +1,1 @@
+code . && cd client && flutter run
