@@ -40,6 +40,18 @@
             color: red;
         }
     }
+    
+    .error{
+        display: none;
+        background: #ff004c;
+        width: 80%;
+        border-radius: 0.4rem;
+        border: none;
+        color: #fafafa;
+        text-align: center;
+        padding: 8px 12px;
+        font-size: 14px;
+    }
 
     .loginInput{
         width: 80%;

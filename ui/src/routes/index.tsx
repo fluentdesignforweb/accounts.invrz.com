@@ -1,4 +1,4 @@
-import { component$, $ } from '@builder.io/qwik';
+import { component$, $, useOnWindow } from '@builder.io/qwik';
 import type { DocumentHead } from '@builder.io/qwik-city';
 import "./styles.css";
 
@@ -9,6 +9,13 @@ export default component$(() => {
       window.open("./login", "_self");
     }
   )
+
+  useOnWindow(
+    'load',
+    $(() => {
+      redirectToLogin();
+    })
+    );
 
   return (
     <>

@@ -38,6 +38,17 @@
 .loginFormWrapper .logo .logoRed {
   color: red;
 }
+.loginFormWrapper .error {
+  display: none;
+  background: #ff004c;
+  width: 80%;
+  border-radius: 0.4rem;
+  border: none;
+  color: #fafafa;
+  text-align: center;
+  padding: 8px 12px;
+  font-size: 14px;
+}
 .loginFormWrapper .loginInput {
   width: 80%;
   border: 2px solid #acacac;

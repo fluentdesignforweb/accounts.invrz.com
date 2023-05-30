@@ -7,20 +7,15 @@ export default component$(() => {
 
     const username = useSignal('');
     const password = useSignal('');
-    const retryCount = useSignal(0);
 
     const loginFormHandler = $(
-        ()=>{
-            if(username.value == "test" && password.value == "abcd1234"){
-                window.location.assign("../home");
+        async ()=>{
+            const loginBody = {
+                username: username.value,
+                password: password.value
             }
-            else{
-                document.getElementById("errorInfo").style.display = "block";
-                retryCount.value++;
-            }
-            if(retryCount.value > 2){
-                document.getElementById("resetPasswordInfo").style.display = "block";
-            }
+            sessionStorage.setItem('loginData', JSON.stringify(loginBody));
+            window.open("./otp", "_self");
         }
     )
 
@@ -39,8 +34,8 @@ export default component$(() => {
                     </p>
                     <br/><br/><br/>
 
-                    <input type='text' placeholder='username' class='loginInput' onChange$={e => username.value = e.target.value} /><br/>
-                    <input type='text' placeholder='password' class='loginInput' onChange$={e => password.value = e.target.value} /><br/>
+                    <input required type='text' placeholder='username' class='loginInput' onChange$={e => username.value = e.target.value} /><br/>
+                    <input required type='text' placeholder='password' class='loginInput' onChange$={e => password.value = e.target.value} /><br/>
                     <input type='submit' value='login' class="loginInput primary_blue" />
 
                     <p id="errorInfo">Login info didn't match, please recheck</p>
