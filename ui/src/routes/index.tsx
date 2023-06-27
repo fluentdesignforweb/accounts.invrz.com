@@ -6,7 +6,7 @@ export default component$(() => {
 
   const redirectToLogin = $(
     () =>{
-      window.open("./login", "_self");
+      window.open("./home", "_self");
     }
   )
 

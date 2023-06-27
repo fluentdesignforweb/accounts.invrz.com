@@ -1,10 +1,12 @@
 import { component$, $, useOnWindow } from '@builder.io/qwik';
 import type { DocumentHead } from '@builder.io/qwik-city';
 import "./home.css";
+import { checkLoggedIn, getCookie } from '../../common/checkLoggedIn';
 
 
 export default component$(() => {
 
+/*
     const getCookie = $(async (cname: string) => {
         const name = cname + "=";
         const decodedCookie = decodeURIComponent(document.cookie);
@@ -20,6 +22,7 @@ export default component$(() => {
         }
         return "";
     });
+*/
 
     const logOut = $(
         async () => {
@@ -69,15 +72,8 @@ export default component$(() => {
     )
 
     useOnWindow('load', $(async () => {
-        //send a fetch request and get cookie names from the server and check if cookies exist with those names
-        const request = await fetch('http://localhost:5000/server/validator/persistent/getcookienames', {
-            method: "POST"
-        });
-        const response = await request.json();
-        const username = await getCookie(response.userCookieName);
-
-        //check if user is logged in using cookies if yes, display their username
-        if(username != ''){
+        const username = await checkLoggedIn();
+        if(username != "not logged in"){
             document.getElementById("loggedInUser").innerText = username;
             document.getElementById("loginButton").style.display = "none";
             document.getElementById("logoutButton").style.display = "block";
@@ -90,6 +86,7 @@ export default component$(() => {
     return(
         <div class="homePageWrapper">
             <div class="column large4 medium8 small12 center middle">
+                    <h1 class="ta_center" id="loggedInUser"></h1>
                     <p>use all of invrz apps using a single login</p>
                     <br/><br/>
                     <p class="logo">
@@ -100,10 +97,11 @@ export default component$(() => {
                         <span>z</span>
                     </p>
                     <br/><br/>
-                    <p>welcome back</p>
-                    <h1 class="ta_center" id="loggedInUser"></h1>
+                    <a href='http://localhost:5174/edit'>InVrz Links</a>
+                    <br/><br/>
                     <button onClick$={logIn} id="loginButton">Log In</button>
                     <button onClick$={logOut} id="logoutButton">Log Out</button>
+
             </div>
         </div>
     );

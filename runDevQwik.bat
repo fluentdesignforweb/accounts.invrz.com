@@ -1,1 +1,1 @@
-cd ui && code . && npm start
+cd ui && code . && set PORT=5301 && npm start

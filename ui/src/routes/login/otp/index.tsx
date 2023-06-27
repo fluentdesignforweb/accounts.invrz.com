@@ -50,6 +50,7 @@ export default component$(() => {
                         //add user token and user name in cookies
                         createCookie(userData.userCookieName, userData.username, 365);
                         createCookie(userData.tokenCookieName, userData.token, 365)
+                        sessionStorage.removeItem("loginData");
                         window.open("../../home", "_self");
                     }
                     else{
@@ -95,8 +96,15 @@ export default component$(() => {
 
     useOnWindow('load', $(async () => {
         //check if any user login data is present in session if not redirect to login page
-        if(sessionStorage.getItem('loginData') == null){        
+        const prevData = JSON.parse(sessionStorage.getItem('loginData'));
+        if(prevData.username == null){        
           window.open("../../login", "_self");
+        }
+        else if(prevData.password == null){        
+            window.open("../../login", "_self");
+        }
+        else if(prevData == null){        
+            window.open("../../login", "_self");
         }
         else{
             await generateNewOTP();
