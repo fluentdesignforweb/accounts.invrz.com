@@ -1,6 +1,7 @@
-import { component$, useSignal, $ } from '@builder.io/qwik';
+import { component$, useSignal, $, useOnWindow } from '@builder.io/qwik';
 import type { DocumentHead } from '@builder.io/qwik-city';
 import "./login.css";
+import { checkLoggedIn } from '~/common/checkLoggedIn';
 
 
 export default component$(() => {
@@ -19,6 +20,13 @@ export default component$(() => {
         }
     )
 
+    useOnWindow('load', $(async () => {
+        const username = await checkLoggedIn();
+        if(username != "not logged in"){
+            window.open("../home", "_self");
+        }
+    }));
+    
     return(
         <div class="loginPageWrapper">
             <div class="column large4 medium8 small12 center">
@@ -35,7 +43,7 @@ export default component$(() => {
                     <br/><br/><br/>
 
                     <input required type='text' placeholder='username' class='loginInput' onChange$={e => username.value = e.target.value} /><br/>
-                    <input required type='text' placeholder='password' class='loginInput' onChange$={e => password.value = e.target.value} /><br/>
+                    <input required type='password' placeholder='password' class='loginInput' onChange$={e => password.value = e.target.value} /><br/>
                     <input type='submit' value='login' class="loginInput primary_blue" />
 
                     <p id="errorInfo">Login info didn't match, please recheck</p>

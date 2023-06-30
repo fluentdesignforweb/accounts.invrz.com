@@ -98,6 +98,7 @@ export default component$(() => {
                     </p>
                     <br/><br/>
                     <a href='http://localhost:5174/edit'>InVrz Links</a>
+                    <a href='http://localhost:5175/document'>InVrz Writer</a>
                     <br/><br/>
                     <button onClick$={logIn} id="loginButton">Log In</button>
                     <button onClick$={logOut} id="logoutButton">Log Out</button>

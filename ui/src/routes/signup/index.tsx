@@ -1,6 +1,7 @@
-import { component$, $, useSignal } from '@builder.io/qwik';
+import { component$, $, useSignal, useOnWindow } from '@builder.io/qwik';
 import type { DocumentHead } from '@builder.io/qwik-city';
 import "./signup.css";
+import { checkLoggedIn } from '~/common/checkLoggedIn';
 
 
 export default component$(() => {
@@ -188,6 +189,13 @@ export default component$(() => {
             }
         }
     )
+
+    useOnWindow('load', $(async () => {
+        const username = await checkLoggedIn();
+        if(username != "not logged in"){
+            window.open("../home", "_self");
+        }
+    }));
 
     return(
         <div class="signupPageWrapper">
