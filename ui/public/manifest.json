@@ -1,9 +1,9 @@
 {
   "$schema": "https://json.schemastore.org/web-manifest-combined.json",
-  "name": "qwik-project-name",
-  "short_name": "Welcome to Qwik",
+  "name": "InVrz Accounts",
+  "short_name": "Accounts",
   "start_url": ".",
   "display": "standalone",
-  "background_color": "#fff",
-  "description": "A Qwik project app."
+  "background_color": "#0e0e0e",
+  "description": "Web app to handle all the accounts related operations for the complete suite of InVrz apps."
 }
