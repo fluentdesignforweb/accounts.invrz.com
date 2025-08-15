@@ -1,0 +1,13 @@
+.form-container{
+    background: #0e0e1e22;
+    backdrop-filter: blur(10px) saturate(180%);
+
+    .form-group{
+        margin-bottom: 1rem;
+        background: unset;
+
+        .form-group-seperator{
+            margin-top: 0.5rem;
+        }
+    }
+}
