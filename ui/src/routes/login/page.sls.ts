@@ -1,8 +1,5 @@
 type LanguageEntries = {
-    [key: string]: {
-        loginheader: string;
-        "login-subheader": string;
-    }
+    [key: string]: {}
 };
 
 const languageEntries: LanguageEntries = {

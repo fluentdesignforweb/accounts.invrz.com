@@ -1,0 +1,20 @@
+#twofa-page {
+  background: url("https://images.wallpapersden.com/image/download/wave-of-abstract-colors_a2tna2uUmZqaraWkpJRpaWVlrWdpa20.jpg");
+  background-size: cover;
+  background-position: center;
+}
+#twofa-page .form-container {
+  background: rgba(250, 250, 250, 0.4);
+  -webkit-backdrop-filter: blur(16px) saturate(80%);
+          backdrop-filter: blur(16px) saturate(80%);
+}
+#twofa-page .form-container .form-group {
+  margin-bottom: 1rem;
+  background: unset;
+}
+#twofa-page .form-container .form-group .form-group-seperator {
+  margin-top: 0.5rem;
+}
+#twofa-page .form-container .form-group .text-url {
+  color: var(--secondary-bg-darker);
+}/*# sourceMappingURL=page.css.map */
