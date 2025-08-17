@@ -20,7 +20,7 @@ const Hooks = (sls: any) => {
         const data = await response.json();
 
         if (response.ok) {
-          localStorage.setItem("invrzAccessToken", data.accessToken);
+          localStorage.setItem("invrzAccessToken", data.token);
           setStatus("success");
 
           setTimeout(() => {

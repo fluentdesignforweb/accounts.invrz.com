@@ -4,8 +4,21 @@ type LanguageEntries = {
 
 const languageEntries: LanguageEntries = {
     "en": {
-        "header": "invrz",
-        "headertext": "do your app stuff here"
+        "header": "Account Dashboard",
+        "accountSettings": "Account Settings",
+        "security": "Security",
+        "setAvatar": "Set Avatar",
+        "changeEmail": "Change Email",
+        "changePassword": "Change Password",
+        "changeDob": "Change Date of Birth",
+        "changeName": "Change Name",
+        "changePhoneNum": "Change Phone Number",
+        "passwordlessLogin": "Password less Login",
+        "twoFactorAuth": "Two Factor Authentication",
+        "logoutAllDevices": "Logout from all devices",
+        "logout": "Logout",
+        "rateLimit": "*All of the above can be changed only once a month per user",
+        "logsOutOfAllDevices": "**Changing email id or password logs you out of all devices"
     },
 };
 

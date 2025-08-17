@@ -107,4 +107,64 @@ export const handlers = [
       { status: 401 }
     );
   }),
+
+  // Get user settings
+  http.get('/api/user/getusersettings', async ({ request }) => {
+    const validateToken = (token:string) => {
+      // replace with your validation logic
+      console.log(token);
+      return Math.random() > 0.2
+    }
+    const authHeader = request.headers.get('Authorization');
+
+    if (authHeader && authHeader.startsWith("Bearer ") && authHeader.split(" ")[1]) {
+      // validate token if valid remove token and return success
+      const token = authHeader.split(" ")[1];
+      const isTokenValid = validateToken(token);
+      if (isTokenValid) return HttpResponse.json({
+            "avatarUrl" : "https://images.wallpapersden.com/image/download/wave-of-abstract-colors_a2tna2uUmZqaraWkpJRpaWVlrWdpa20.jpg",
+            "isPasswordLess": true,
+            "email": "shivendrasaurav@gmail.com",
+            "password": "password",
+            "name": "Shivendra Saurav",
+            "phoneNum": "77xxxxx255"
+      });
+    }
+
+    return HttpResponse.json(
+      { message: 'Invalid access token' },
+      { status: 401 }
+    );
+  }),
+
+  // Set auth method
+  http.post('/api/user/setauthmethod', async ({ request }) => {
+    const validateToken = (token:string) => {
+      // replace with your validation logic
+      console.log(token);
+      return Math.random() > 0.2
+    }
+    const authHeader = request.headers.get('Authorization');
+
+    if (authHeader && authHeader.startsWith("Bearer ") && authHeader.split(" ")[1]) {
+      // validate token if valid remove token and return success
+      const token = authHeader.split(" ")[1];
+      const isTokenValid = validateToken(token);
+      if (isTokenValid){    
+        const req:any = await request.json();
+        const isPasswordLess = req.isPasswordLess;
+        console.log(isPasswordLess);
+        return HttpResponse.json({
+        message: 'Auth method changed successfully',
+        });
+      }
+    }
+
+    return HttpResponse.json(
+      { message: 'Invalid access token' },
+      { status: 401 }
+    );
+  }),
+
+  
 ];

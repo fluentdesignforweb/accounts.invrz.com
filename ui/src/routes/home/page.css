@@ -1,1 +1,43 @@
-/*# sourceMappingURL=page.css.map */
+.switch {
+  position: relative;
+  display: inline-block;
+  width: 60px;
+  height: 34px;
+}
+.switch input {
+  opacity: 0;
+  width: 60px;
+  height: 34px;
+  position: absolute;
+  cursor: pointer;
+  z-index: 2;
+}
+.switch input:checked + .slider {
+  background-color: var(--highlight-bg);
+}
+.switch input:checked + .slider::before {
+  transform: translateX(26px);
+}
+.switch .slider {
+  z-index: 1;
+  position: absolute;
+  cursor: pointer;
+  top: 0;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background-color: var(--muted-bg);
+  transition: 250ms;
+  border-radius: 34px;
+}
+.switch .slider::before {
+  position: absolute;
+  content: "";
+  height: 26px;
+  width: 26px;
+  left: 4px;
+  bottom: 4px;
+  background-color: var(--secondary-bg);
+  transition: 250ms;
+  border-radius: 50%;
+}/*# sourceMappingURL=page.css.map */

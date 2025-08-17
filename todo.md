@@ -4,6 +4,7 @@
 - Enable/disable 2FA 
 - Logout from all devices 
 - Set avatar
+- Logout button
 
 ## Token Type Determines Expiry
 - Ultra short term tokens (eg password reset, magic link twofa)
