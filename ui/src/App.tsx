@@ -17,7 +17,7 @@ const App = () => {
         <Route path="/app" element={<Home />} />
         <Route path="/login" element={<Login />} />
         <Route path="/signup" element={<Signup />} />
-        <Route path="/twofa/:emailid" element={<TwoFa />} />
+        <Route path="/twofa/:userid" element={<TwoFa />} />
         <Route path="/verifytwofa/:token" element={<VerifyTwoFa />} />
         <Route path="/verifytwofa/:token/:referer" element={<VerifyTwoFa />} />
       </Routes>

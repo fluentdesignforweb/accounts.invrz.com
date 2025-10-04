@@ -2,17 +2,17 @@ import { useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
 
 const Hooks = (slsdata: any) => {
-  const params = useParams<{ emailid?: string }>();
+  const params = useParams<{ userid?: string }>();
 
-  const [email, setEmail] = useState("");
+  const [user, setUser] = useState("");
   const [statusMessage, setStatusMessage] = useState("");
   const [error, setError] = useState(false);
 
   useEffect(() => {
-    if (params.emailid) {
-      setEmail(decodeURIComponent(params.emailid));
+    if (params.userid) {
+      setUser(decodeURIComponent(params.userid));
     }
-  }, [params.emailid]);
+  }, [params.userid]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -20,7 +20,7 @@ const Hooks = (slsdata: any) => {
     try {
       const response = await fetch("/api/magic-link/send", {
         method: "POST",
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ user }),
         headers: { "Content-Type": "application/json" },
       });
 
@@ -37,8 +37,8 @@ const Hooks = (slsdata: any) => {
   };
 
   return {
-    email,
-    setEmail,
+    user,
+    setUser,
     handleSubmit,
     statusMessage,
     error,

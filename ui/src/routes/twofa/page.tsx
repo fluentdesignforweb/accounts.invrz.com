@@ -24,14 +24,14 @@ const TwoFa = () => {
           </div>
           <div className="form-group col-width-8 col-width-12-sm">
             <input
-              type="email"
-              value={hooks.email}
-              onChange={(e) => hooks.setEmail(e.target.value)}
+              type="text"
+              value={hooks.user}
+              onChange={(e) => hooks.setUser(e.target.value)}
               placeholder={slsdata.inputPlaceholder}
               className="form-input col-width-15 border--solid border--thin border-body border--smooth padding--tiny"
               required
             />
-            <label className="form-label">{slsdata.emailLabel}</label>
+            <label className="form-label">{slsdata.userLabel}</label>
           </div>
           <div className="form-group col-width-8 col-width-12-sm">
             <button className="form-input bg-brand text-brand col-width-15 border--solid border--thin border-body border--smooth padding--tiny">

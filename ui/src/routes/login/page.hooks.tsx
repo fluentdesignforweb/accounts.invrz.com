@@ -25,6 +25,9 @@ const Hooks = () => {
             if(response.email){
               location.replace(`/twofa/${response.email}`)
             }
+            if(response.phone){
+              location.replace(`/twofa/${response.phone}`)
+            }
             console.log("Login successful:", response);
         } else {
             alert("Login failed. " + loginRequest.statusText);
