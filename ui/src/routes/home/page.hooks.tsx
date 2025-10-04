@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+// const apiUrl = import.meta.env.VITE_URL;
 
 const Hooks = () => {
     const [avatarUrl, setAvatarUrl] = useState<string | null>(null);

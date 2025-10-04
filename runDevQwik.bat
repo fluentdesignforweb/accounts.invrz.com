@@ -1,1 +1,0 @@
-cd ui && code . && set PORT=5301 && npm run dev

@@ -1,0 +1,1 @@
+code . && start runservice.bat && cd ui && set PORT=5301 && npm run dev
