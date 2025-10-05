@@ -1,4 +1,5 @@
 import {useState, useEffect} from "react";
+const apiUrl = import.meta.env.VITE_URL;
 
 const Hooks = () => {
     const [username, setUsername] = useState("");
@@ -13,9 +14,11 @@ const Hooks = () => {
             password: password
         }
 
-        const loginRequest = await fetch("/api/login", {
+        const loginRequest = await fetch(apiUrl + "/api/login", {
             method: "POST",
-            headers: {},
+            headers: {
+              "Content-Type": "application/json"
+            },
             body: JSON.stringify(loginBody)
         });
 

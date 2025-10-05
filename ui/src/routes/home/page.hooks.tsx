@@ -1,5 +1,4 @@
 import { useState, useEffect } from 'react';
-// const apiUrl = import.meta.env.VITE_URL;
 
 const Hooks = () => {
     const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
@@ -19,7 +18,8 @@ const Hooks = () => {
         try {
             const response = await fetch("/api/user/getusersettings", {
                 headers: {
-                    Authorization: `Bearer ${localStorage.getItem("invrzAccessToken")}`
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${localStorage.getItem("invrzAccessToken")}`
                 }
             });
             const data = await response.json();
@@ -39,7 +39,8 @@ const Hooks = () => {
             await fetch("/api/logout", {
                 method: "POST",
                 headers: {
-                    Authorization: `Bearer ${localStorage.getItem("invrzAccessToken")}`
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${localStorage.getItem("invrzAccessToken")}`
                 }
             });
             localStorage.removeItem("invrzAccessToken");
@@ -63,7 +64,8 @@ const Hooks = () => {
                     const response = await fetch('/api/user/avatar', {
                         method: 'POST',
                         headers: {
-                            Authorization: `Bearer ${localStorage.getItem("invrzAccessToken")}`
+                            "Content-Type": "application/json",
+                            "Authorization": `Bearer ${localStorage.getItem("invrzAccessToken")}`
                         },
                         body: formData
                     });
@@ -102,8 +104,8 @@ const Hooks = () => {
             const response = await fetch('/api/user/setauthmethod', {
                 method: 'POST',
                 headers: {
-                    Authorization: `Bearer ${localStorage.getItem("invrzAccessToken")}`,
-                    'Content-Type': 'application/json'
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${localStorage.getItem("invrzAccessToken")}`,
                 },
                 body: JSON.stringify({ isPasswordLess: checked })
             });
@@ -121,7 +123,8 @@ const Hooks = () => {
             await fetch('/api/logout/all', {
                 method: 'POST',
                 headers: {
-                    Authorization: `Bearer ${localStorage.getItem("invrzAccessToken")}`
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${localStorage.getItem("invrzAccessToken")}`
                 }
             });
             localStorage.removeItem("invrzAccessToken");
