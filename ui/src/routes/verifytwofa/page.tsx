@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import "./page.css";
 import sls from "./page.sls";
 import Hooks from "./page.hooks";
-import checkLocalLanguageCode from "../../routine/checklocallangaugecode";
+import checkLocalLanguageCode from "../../common/checklocallangaugecode";
 
 const VerifyTwoFa = () => {
   const [slsdata, setSlsData] = useState<any>({});

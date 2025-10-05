@@ -4,8 +4,8 @@ import sls from "./page.sls";
 import "./page.css";
 import Hooks from "./page.hooks";
 
-import checkLocalLanguageCode from "../../routine/checklocallangaugecode";
-import checkedUserLoggedIn from "../../routine/checkuserloggedin";
+import checkLocalLanguageCode from "../../common/checklocallangaugecode";
+import checkedUserLoggedIn from "../../common/checkuserloggedin";
 
 const Home = () => {
   const hooks = Hooks();

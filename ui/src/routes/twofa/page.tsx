@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import sls from "./page.sls";
 import Hooks from "./page.hooks";
-import checkLocalLanguageCode from "../../routine/checklocallangaugecode";
+import checkLocalLanguageCode from "../../common/checklocallangaugecode";
 import "./page.css";
 
 const TwoFa = () => {
