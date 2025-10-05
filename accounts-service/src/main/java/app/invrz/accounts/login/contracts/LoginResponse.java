@@ -19,5 +19,10 @@ public class LoginResponse {
         this.message = message;
     }
 
-    // Getters only
+    public boolean isSuccess() { return success; }
+    public boolean isTwofa() { return twofa; }
+    public String getEmail() { return email; }
+    public String getPurpose() { return purpose; }
+    public int getExpiresIn() { return expiresIn; }
+    public String getMessage() { return message; }
 }
