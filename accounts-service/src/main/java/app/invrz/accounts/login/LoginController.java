@@ -15,7 +15,7 @@ public class LoginController {
         this.loginService = loginService;
     }
 
-    @PostMapping("/magic-link/send")
+    @PostMapping("/login")
     public ResponseEntity<LoginResponse> login(@RequestBody LoginRequest request) {
         LoginResponse response = loginService.login(request);
         return ResponseEntity.ok(response);

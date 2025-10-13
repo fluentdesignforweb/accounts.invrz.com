@@ -21,9 +21,9 @@ public class TwoFaController {
         return ResponseEntity.ok(response);
     }
 
-    @PostMapping("/twofa/verify-magic-link")
-    public ResponseEntity<TwoFaResponse> verifyMagicLink(@RequestBody TwoFaRequest request) {
-        TwoFaResponse response = twofaService.verifyMagicLink(request);
+    @GetMapping("/twofa/verify-magic-link")
+    public ResponseEntity<TwoFaResponse> verifyMagicLink(@RequestParam("token") String token) {
+        TwoFaResponse response = twofaService.verifyMagicLink(token);
         return ResponseEntity.ok(response);
     }
 }
