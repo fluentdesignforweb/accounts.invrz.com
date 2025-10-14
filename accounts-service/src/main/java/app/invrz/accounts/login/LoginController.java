@@ -2,6 +2,8 @@ package app.invrz.accounts.login;
 
 import app.invrz.accounts.login.contracts.LoginRequest;
 import app.invrz.accounts.login.contracts.LoginResponse;
+
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -9,6 +11,7 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api")
 public class LoginController {
 
+    @Autowired
     private final LoginService loginService;
 
     public LoginController(LoginService loginService) {

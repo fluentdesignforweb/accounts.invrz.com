@@ -1,4 +1,4 @@
-package app.invrz.accounts;
+package app.invrz.accounts.config;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;

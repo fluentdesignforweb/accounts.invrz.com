@@ -1,2 +1,2 @@
 cd accounts-service
-mvn spring-boot:run
+mvn clean spring-boot:run -Dspring-boot.run.jvmArguments="-Duser.timezone=Asia/Kolkata"

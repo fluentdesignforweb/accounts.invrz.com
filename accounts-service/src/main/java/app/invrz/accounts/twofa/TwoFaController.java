@@ -2,6 +2,8 @@ package app.invrz.accounts.twofa;
 
 import app.invrz.accounts.twofa.contracts.TwoFaRequest;
 import app.invrz.accounts.twofa.contracts.TwoFaResponse;
+
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -9,6 +11,7 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/api")
 public class TwoFaController {
 
+    @Autowired
     private final TwoFaService twofaService;
 
     public TwoFaController(TwoFaService twofaService) {

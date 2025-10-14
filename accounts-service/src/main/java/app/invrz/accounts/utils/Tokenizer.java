@@ -9,11 +9,20 @@ import com.auth0.jwt.exceptions.JWTVerificationException;
 import java.util.Date;
 import java.util.Map;
 
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.stereotype.Component;
+
+@Component
 public class Tokenizer {
-    private static final String SECRET_KEY = "your_secret_key";
+
+    private final String secretKey;
+
+    public Tokenizer(@Value("${app.jwt.secret}") String secretKey) {
+        this.secretKey = secretKey;
+    }
 
     // token types and their lifetimes (seconds)
-    private static final Map<String, Integer> tokentypemap = Map.of(
+    private final Map<String, Integer> tokentypemap = Map.of(
         "ultra_short", 600,        // 10 minutes (password reset, magic link)
         "magic", 600,              // 10 minutes (magic link)
         "short", 3600,             // 1 hour (secure operations)
@@ -23,11 +32,11 @@ public class Tokenizer {
     );
 
     // generate a JWT
-    public static String generateToken(TokenizerObj data) {
+    public String generateToken(TokenizerObj data) {
         String tokentype = data.getTokentype();
         int expiryInSeconds = tokentypemap.getOrDefault(tokentype, tokentypemap.get("ultra_short"));
 
-        Algorithm algorithm = Algorithm.HMAC256(SECRET_KEY);
+        Algorithm algorithm = Algorithm.HMAC256(secretKey);
         Date now = new Date();
         Date expiresAt = new Date(now.getTime() + expiryInSeconds * 1000L);
 
@@ -43,8 +52,8 @@ public class Tokenizer {
     }
 
     // verify a token generically (magic or auth)
-    public static DecodedJWT verify(String token) throws JWTVerificationException {
-        Algorithm algorithm = Algorithm.HMAC256(SECRET_KEY);
+    public DecodedJWT verify(String token) throws JWTVerificationException {
+        Algorithm algorithm = Algorithm.HMAC256(secretKey);
         JWTVerifier verifier = JWT.require(algorithm)
             .withIssuer("invrz")
             .build();
@@ -52,7 +61,7 @@ public class Tokenizer {
     }
 
     // helper to verify magic link specifically, returning a result or throwing
-    public static TokenVerificationResult verifyMagicToken(String token) {
+    public TokenVerificationResult verifyMagicToken(String token) {
         try {
             DecodedJWT jwt = verify(token);
             String tokentype = jwt.getClaim("tokentype").asString();
@@ -73,7 +82,7 @@ public class Tokenizer {
     }
 
     // helper to verify auth token used in API requests
-    public static TokenVerificationResult verifyAuthToken(String token) {
+    public TokenVerificationResult verifyAuthToken(String token) {
         try {
             DecodedJWT jwt = verify(token);
             String tokentype = jwt.getClaim("tokentype").asString();

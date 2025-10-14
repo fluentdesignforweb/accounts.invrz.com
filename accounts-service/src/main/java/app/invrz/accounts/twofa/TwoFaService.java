@@ -1,111 +1,111 @@
 package app.invrz.accounts.twofa;
 
+import app.invrz.accounts.model.UserModel;
+import app.invrz.accounts.repository.UserRepository;
 import app.invrz.accounts.twofa.contracts.TwoFaRequest;
 import app.invrz.accounts.twofa.contracts.TwoFaResponse;
 import app.invrz.accounts.twofa.model.TwoFaResult;
-import app.invrz.accounts.utils.Tokenizer;
+import app.invrz.accounts.utils.MagicLinkSender;
 import app.invrz.accounts.utils.TokenVerificationResult;
+import app.invrz.accounts.utils.Tokenizer;
 import app.invrz.accounts.utils.TokenizerObj;
 import org.springframework.stereotype.Service;
+
+import java.util.Optional;
+import java.util.regex.Pattern;
 
 @Service
 public class TwoFaService {
 
-    // stub — replace with real user repository / DB
-    private boolean usernameExists(String username) {
-        // Query the DB to check if username exists
-        return true;  // for demo
-    }
+    private final UserRepository userRepository;
+    private final MagicLinkSender magicLinkSender;
+    private final Tokenizer tokenizer;
 
-    public int isValidUsername(String username) {
-        if (username == null) return -1;
-        String emailRegex = "^[A-Za-z0-9+_.-]+@[A-Za-z0-9.-]+$";
-        String phoneRegex = "^[0-9]{10}$";
-        if(username.matches(emailRegex) && usernameExists(username)){
-            return 1;
-        }
-        if(username.matches(phoneRegex) && usernameExists(username)){
-            return 2;
-        }
-        return -1;
+    private static final Pattern EMAIL_REGEX = Pattern.compile("^[\\w-\\.]+@([\\w-]+\\.)+[\\w-]{2,4}$");
+    private static final Pattern PHONE_REGEX = Pattern.compile("^\\d{10,}$");
+
+    public TwoFaService(UserRepository userRepository, MagicLinkSender magicLinkSender, Tokenizer tokenizer) {
+        this.userRepository = userRepository;
+        this.magicLinkSender = magicLinkSender;
+        this.tokenizer = tokenizer;
     }
 
     public TwoFaResponse sendMagicLink(TwoFaRequest request) {
         String username = request.getUsername();
-        int valid = isValidUsername(username);
-
-        if (valid < 0) {
-            String message = "Invalid username (email or phone) or not registered.";
-            TwoFaResult res = new TwoFaResult(false, username, message, null, null, 0);
-            return new TwoFaResponse(res, message);
-        }
-
-        // Generate a magic link token
-        // usertype and tokentype come from request or defaults
-        String usertype = request.getUsertype();  // optional
+        String usertype = request.getUsertype(); // optional
         String tokentype = "magic";
 
-        TokenizerObj obj = new TokenizerObj(username, usertype, tokentype, System.currentTimeMillis());
-        String magicToken = Tokenizer.generateToken(obj);
-        int expires =  Tokenizer.verifyMagicToken(magicToken).getExpiresIn();  // or directly get tokentypemap
+        // Determine type and validate user
+        String medium;
+        Optional<UserModel> userOpt;
 
-        // Send the magic link to user via email/SMS
-        if (valid == 1) {
-            try{
-                sendMagicLinkToEmail(username, magicToken);
-            }catch(Exception e){
-                String message = "Failed to send magic link to email.";
-                TwoFaResult res = new TwoFaResult(false, username, message, null, null, 0);
-                return new TwoFaResponse(res, message);
-            }
-        } else {
-            try{
-                sendMagicLinkToPhone(username, magicToken);
-            }catch(Exception e){
-                String message = "Failed to send magic link to email.";
-                TwoFaResult res = new TwoFaResult(false, username, message, null, null, 0);
-                return new TwoFaResponse(res, message);
-            }
+        if (username == null || username.trim().isEmpty()) {
+            return buildResponse(false, username, "Username (email or phone) is required.");
         }
 
-        String medium = (valid == 1) ? "email" : "phone";
-        String message = "Magic link sent to your " + medium;
-        TwoFaResult res = new TwoFaResult(true, username, message, tokentype, magicToken, expires);
-        return new TwoFaResponse(res, message);
+        if (isValidEmail(username)) {
+            userOpt = userRepository.findByEmail(username);
+            medium = "email";
+        } else if (isValidPhone(username)) {
+            userOpt = userRepository.findByPhone(username);
+            medium = "phone";
+        } else {
+            return buildResponse(false, username, "Invalid username format. Must be a valid email or phone number.");
+        }
+
+        if (userOpt.isEmpty()) {
+            return buildResponse(false, username, "User not registered with provided " + medium + ".");
+        }
+
+        TokenizerObj tokenData = new TokenizerObj(username, usertype, tokentype, System.currentTimeMillis());
+        String magicToken = tokenizer.generateToken(tokenData);
+        int expires = tokenizer.verifyMagicToken(magicToken).getExpiresIn();
+
+        try {
+            if ("email".equals(medium)) {
+                magicLinkSender.sendToEmail(username, magicToken, "2fa");
+            } else {
+                magicLinkSender.sendToPhone(username, magicToken, "2fa");
+            }
+        } catch (Exception e) {
+            return buildResponse(false, username, "Failed to send magic link to your " + medium + ".");
+        }
+
+        String msg = "Magic link sent to your " + medium + ".";
+        TwoFaResult result = new TwoFaResult(true, username, msg, tokentype, magicToken, expires);
+        return new TwoFaResponse(result, msg);
     }
 
     public TwoFaResponse verifyMagicLink(String token) {
-
         if (token == null || token.isEmpty()) {
-            String msg = "Token is required.";
-            TwoFaResult res = new TwoFaResult(false, null, msg, null, null, 0);
-            return new TwoFaResponse(res, msg);
+            return buildResponse(false, null, "Token is required.");
         }
 
-        TokenVerificationResult tv = Tokenizer.verifyMagicToken(token);
+        TokenVerificationResult tv = tokenizer.verifyMagicToken(token);
         if (!tv.isSuccess()) {
-            TwoFaResult res = new TwoFaResult(false, null, tv.getMessage(), null, null, 0);
-            return new TwoFaResponse(res, tv.getMessage());
+            return buildResponse(false, null, tv.getMessage());
         }
 
-        // Magic link valid, tv contains new auth token
-        String authToken = tv.getToken();
-        String tokentype = tv.getType();  // e.g. "auth_long"
         String username = tv.getUsername();
+        String tokentype = tv.getType(); // e.g., "auth_long"
+        String authToken = tv.getToken();
         int expiresIn = tv.getExpiresIn();
         String msg = "Magic link verified. Auth token issued.";
 
-        TwoFaResult res = new TwoFaResult(true, username, msg, tokentype, authToken, expiresIn);
-        return new TwoFaResponse(res, msg);
+        TwoFaResult result = new TwoFaResult(true, username, msg, tokentype, authToken, expiresIn);
+        return new TwoFaResponse(result, msg);
     }
 
-    // stubs for sending
-    private void sendMagicLinkToEmail(String email, String token) {
-        String link = "https://yourdomain.com/verify-magic-link?token=" + token;
-        // send email containing that link
+    private TwoFaResponse buildResponse(boolean success, String username, String message) {
+        TwoFaResult result = new TwoFaResult(success, username, message, null, null, 0);
+        return new TwoFaResponse(result, message);
     }
-    private void sendMagicLinkToPhone(String phone, String token) {
-        String link = "https://yourdomain.com/verify-magic-link?token=" + token;
-        // send SMS containing that link
+
+    private boolean isValidEmail(String input) {
+        return EMAIL_REGEX.matcher(input).matches();
+    }
+
+    private boolean isValidPhone(String input) {
+        return PHONE_REGEX.matcher(input).matches();
     }
 }
