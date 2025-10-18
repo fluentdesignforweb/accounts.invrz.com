@@ -9,6 +9,10 @@ const Hooks = () => {
   const handleSubmit = async (e: { preventDefault: () => void; }) => {
     e.preventDefault();
     try{
+        // Disable submit button to prevent multiple submissions and show loading state
+        document.getElementById("loginformbutton")!.setAttribute("disabled", "true");
+        document.getElementById("loginformbutton")!.innerText = "verifying credentials...";
+
         const loginBody = {
             username: username,
             password: password
@@ -35,6 +39,11 @@ const Hooks = () => {
         } else {
             alert("Login failed. " + loginRequest.statusText);
             setFailedAttempts(failedAttempts+1);
+            
+            // Re-enable submit button
+            document.getElementById("loginformbutton")!.removeAttribute("disabled");
+            document.getElementById("loginformbutton")!.innerText = "login";
+            
             throw new Error("Login failed: " + loginRequest.statusText);
         }
     } catch (err) {

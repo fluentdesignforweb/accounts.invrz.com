@@ -1,4 +1,5 @@
 import { useState } from "react";
+const apiUrl = import.meta.env.VITE_URL;
 
 const Hooks = () => {
   const [name, setName] = useState("");
@@ -63,7 +64,7 @@ const Hooks = () => {
     };
 
     try {
-      const res = await fetch("/api/signup", {
+      const res = await fetch(apiUrl + "/api/signup", {
         method: "POST",
         headers: {
           "Content-Type": "application/json",
@@ -72,8 +73,14 @@ const Hooks = () => {
       });
 
       if (res.ok) {
-        alert("Signup successful!");
-        window.location.href = "/login";
+        //alert("Signup successful login, e.g., redirect, show success message or save token");
+        const response = await res.json();
+        if(response.email){
+          location.replace(`/twofa/${response.email}`)
+        }
+        if(response.phone){
+          location.replace(`/twofa/${response.phone}`)
+        }
       } else {
         const error = await res.text();
         alert("Signup failed: " + error);

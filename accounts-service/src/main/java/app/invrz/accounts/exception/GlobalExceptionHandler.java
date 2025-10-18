@@ -1,5 +1,6 @@
 package app.invrz.accounts.exception;
 
+
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.ControllerAdvice;
@@ -14,7 +15,11 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<?> handleGeneral(Exception ex) {
-        return ResponseEntity.internalServerError().body(new ErrorResponse("Unexpected error occurred"));
+        String errorStack = new String();
+        for(StackTraceElement element : ex.getStackTrace()){
+            errorStack += element.toString() + "\n";
+        }
+        return ResponseEntity.internalServerError().body(new ErrorResponse("Unexpected Error Occurred - " + ex + "\n" + errorStack));
     }
 
     static class ErrorResponse {

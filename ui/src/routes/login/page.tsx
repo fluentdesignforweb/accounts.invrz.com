@@ -62,7 +62,7 @@ const Login = () => {
               }
             </div>
             <div className="form-group col-width-8 col-width-12-sm">
-              <button className="form-input bg-brand text-brand col-width-15 border--solid border--thin border-body border--smooth padding--tiny">
+              <button id="loginformbutton" className="form-input bg-brand text-brand col-width-15 border--solid border--thin border-body border--smooth padding--tiny">
                 login
               </button>
               <br/>

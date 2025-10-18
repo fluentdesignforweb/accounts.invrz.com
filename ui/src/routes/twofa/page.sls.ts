@@ -4,14 +4,15 @@ type LanguageEntries = {
 
 const languageEntries: LanguageEntries = {
   en: {
-    header: "Magic Link",
+    header: "Invrz Guard",
     subheader: "Secure two factor authentication",
-    inputPlaceholder: "Enter your email address or phone number",
-    submitButton: "Send Magic Link",
-    userLabel: "Email/Phone Number",
-    successMessage: "Magic link sent! Please check your inbox.",
-    errorMessage: "Failed to send magic link. Please try again.",
-    mockVerifyMagicLink: "Verify Magic Link (Mocked)"
+    inputPlaceholder: "XXXXXX",
+    submitButton: "Authenticate via OTP",
+    userLabel: "6 Digit OTP received via Email/SMS",
+    successMessage: "OTP verified successfully! Redirecting...",
+    errorMessage: "OTP is invalid or has expired.",
+    mockVerifyMagicLink: "Verify Magic Link (Mocked)",
+    openLinkInNewTab: "If you prefer, open the magic link you received via email/sms in a new tab. Or, proceed by verifying the OTP you got in the same email/sms.",
   },
   jp: {
     header: "マジックリンク",

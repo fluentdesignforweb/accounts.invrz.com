@@ -62,9 +62,9 @@ public class LoginService {
 
         UserModel user = userOpt.get();
 
-        if (!user.isVerified()) {
-            throw new LoginException("Account not verified. Please check your email for verification.");
-        }
+        // if (!user.isVerified()) {
+        //     throw new LoginException("Account not verified. Please check your email for verification.");
+        // }
 
         if (user.getPassword() == null || !passwordEncoder.matches(password, user.getPassword())) {
             throw new LoginException("Invalid password.");
@@ -74,12 +74,11 @@ public class LoginService {
         TokenizerObj tokenData = new TokenizerObj(
                 username,
                 isPhone ? "phone" : "email",
-                "login",
+                "magic",
                 System.currentTimeMillis()
         );
 
         String token = tokenizer.generateToken(tokenData);
-        String link = "https://yourdomain.com/verify-magic-link?token=" + token;
 
         // Build and send OTP for 2FA
         OtpfierObj otpData = new OtpfierObj(
@@ -91,9 +90,9 @@ public class LoginService {
         String otpString = otpfier.generateOtp(otpData);
 
         if (isPhone) {
-            magicLinkSender.sendToPhone(username, link, otpString, "login");
+            magicLinkSender.sendToPhone(username, token, otpString, "login");
         } else {
-            magicLinkSender.sendToEmail(username, link, otpString, "login");
+            magicLinkSender.sendToEmail(username, token, otpString, "login");
         }
 
         LoginResult result = new LoginResult(true, true, username, "login", 900); // 15 min

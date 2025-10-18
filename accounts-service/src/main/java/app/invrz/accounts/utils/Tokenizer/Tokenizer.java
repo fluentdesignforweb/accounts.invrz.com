@@ -23,7 +23,7 @@ public class Tokenizer {
 
     // token types and their lifetimes (seconds)
     private final Map<String, Integer> tokentypemap = Map.of(
-        "ultra_short", 600,        // 10 minutes (password reset, magic link)
+        "ultra_short", 300,        // 5 minutes (password reset, magic link)
         "magic", 600,              // 10 minutes (magic link)
         "short", 3600,             // 1 hour (secure operations)
         "long", 86400,             // 1 day (login token, SSO token)
@@ -69,11 +69,13 @@ public class Tokenizer {
                 return new TokenVerificationResult(false, null, null, null, 0, "Token is not a magic token");
             }
             String username = jwt.getClaim("username").asString();
+
             String usertype = jwt.getClaim("usertype").asString();
+            
             // token valid, we can issue a new auth token if desired
             TokenizerObj authObj = new TokenizerObj(username, usertype, "auth_long", System.currentTimeMillis());
-            String newAuthToken = generateToken(authObj);
-            int expiresIn = tokentypemap.get("auth_long");
+            String newAuthToken = this.generateToken(authObj);
+            int expiresIn = tokentypemap.get("ultra_long");
             return new TokenVerificationResult(true, username, "auth_long", newAuthToken, expiresIn,
                     "Magic link verified, auth token generated");
         } catch (JWTVerificationException ex) {
@@ -107,7 +109,7 @@ public class Tokenizer {
             if (timeLeft < (expirySeconds * 1000L) / 2) {
                 // e.g. refresh if less than half of time left
                 TokenizerObj newObj = new TokenizerObj(username, usertype, tokentype, System.currentTimeMillis());
-                outgoingToken = generateToken(newObj);
+                outgoingToken = this.generateToken(newObj);
                 outgoingExpire = tokentypemap.get(tokentype);
             }
 

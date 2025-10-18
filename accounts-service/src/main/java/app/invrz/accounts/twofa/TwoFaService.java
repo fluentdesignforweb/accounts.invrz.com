@@ -101,19 +101,36 @@ public class TwoFaService {
             return buildResponse(false, null, "Token is required.");
         }
 
-        TokenVerificationResult tv = tokenizer.verifyMagicToken(token);
-        if (!tv.isSuccess()) {
-            return buildResponse(false, null, tv.getMessage());
+        // System.out.println("Verifying magic link token: " + token);
+
+        try{
+            TokenVerificationResult tv = tokenizer.verifyMagicToken(token);
+            if (!tv.isSuccess()) {
+                return buildResponse(false, null, tv.getMessage());
+            }
+
+            String username = tv.getUsername();
+            String tokentype = tv.getType(); // e.g., "auth_long"
+            String authToken = tv.getToken();
+            int expiresIn = tv.getExpiresIn();
+            String msg = "Magic link verified. Auth token issued.";
+
+            // Mark user as verified
+            Optional<UserModel> userOpt = userRepository.findByEmail(username);
+            if (userOpt.isPresent()) {
+                UserModel user = userOpt.get();
+                if (!user.isVerified()) {
+                    user.setVerified(true);
+                    userRepository.save(user);
+                }
+            }
+
+            TwoFaResult result = new TwoFaResult(true, username, msg, tokentype, authToken, expiresIn);
+            return new TwoFaResponse(result, msg);            
+        }catch(Exception ex){
+            return buildResponse(false, null, "Invalid or expired magic token.");
         }
 
-        String username = tv.getUsername();
-        String tokentype = tv.getType(); // e.g., "auth_long"
-        String authToken = tv.getToken();
-        int expiresIn = tv.getExpiresIn();
-        String msg = "Magic link verified. Auth token issued.";
-
-        TwoFaResult result = new TwoFaResult(true, username, msg, tokentype, authToken, expiresIn);
-        return new TwoFaResponse(result, msg);
     }
 
     public TwoFaResponse verifyOtp(TwoFaRequest request) {
@@ -123,7 +140,7 @@ public class TwoFaService {
 
         OtpfierObj otpObj = new OtpfierObj(
             request.getUsername(),
-            request.getUsertype(), // can be null or optional
+            "verify_otp", // can be null or optional
             request.getOtp()
         );
 
@@ -131,6 +148,16 @@ public class TwoFaService {
 
         if (!result.isSuccess()) {
             return buildResponse(false, otpObj.getUsername(), result.getMessage());
+        }    
+        
+        // Mark user as verified
+        Optional<UserModel> userOpt = userRepository.findByEmail(otpObj.getUsername());
+        if (userOpt.isPresent()) {
+            UserModel user = userOpt.get();
+            if (!user.isVerified()) {
+                user.setVerified(true);
+                userRepository.save(user);
+            }
         }
 
         TwoFaResult finalResult = new TwoFaResult(

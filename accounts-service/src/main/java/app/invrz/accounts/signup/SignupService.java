@@ -15,7 +15,6 @@ import jakarta.transaction.Transactional;
 import java.security.SecureRandom;
 import java.util.Optional;
 import java.util.Random;
-import java.util.UUID;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -67,17 +66,16 @@ public class SignupService {
         if(isSuccess){
             TokenizerObj tokenData = new TokenizerObj(email, "email", purpose, System.currentTimeMillis());
             String token = tokenizer.generateToken(tokenData);
-            String link = "https://yourdomain.com/verify-magic-link?token=" + token;
 
             // Build and send OTP for 2FA
             OtpfierObj otpData = new OtpfierObj(
                     email,
-                    "verify_otp",
+                    "magic",
                     String.format("%06d", RANDOM.nextInt(1_000_000))
             );
             String otpString = otpfier.generateOtp(otpData);
 
-            magicLinkSender.sendToEmail(email, link, otpString, purpose);
+            magicLinkSender.sendToEmail(email, token, otpString, purpose);
         }
 
         return new SignupResponse(result, message);
@@ -95,7 +93,7 @@ public class SignupService {
 
     private void createNewUser(SignupRequest request) {
         UserModel newUser = new UserModel();
-        newUser.setUserId(UUID.randomUUID());
+        // newUser.setUserId(UUID.randomUUID());
         newUser.setEmail(request.getEmail());
         newUser.setPhone(request.getPhone());
         newUser.setName(request.getName());
