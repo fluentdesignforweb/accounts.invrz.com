@@ -6,29 +6,37 @@ import app.invrz.accounts.login.model.LoginResult;
 import app.invrz.accounts.model.UserModel;
 import app.invrz.accounts.repository.UserRepository;
 import app.invrz.accounts.utils.MagicLinkSender;
-import app.invrz.accounts.utils.Tokenizer;
-import app.invrz.accounts.utils.TokenizerObj;
+import app.invrz.accounts.utils.Otpfier.Otpfier;
+import app.invrz.accounts.utils.Otpfier.OtpfierObj;
+import app.invrz.accounts.utils.Tokenizer.Tokenizer;
+import app.invrz.accounts.utils.Tokenizer.TokenizerObj;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
+import java.security.SecureRandom;
 import java.util.Optional;
+import java.util.Random;
 import java.util.regex.Pattern;
 
 @Service
 public class LoginService {
+    
+    private static final Random RANDOM = new SecureRandom();
 
     private final UserRepository userRepository;
     private final Tokenizer tokenizer;
+    private final Otpfier otpfier;
     private final MagicLinkSender magicLinkSender;
     private final PasswordEncoder passwordEncoder;
 
     private static final Pattern PHONE_PATTERN = Pattern.compile("\\d{10,}");
     private static final Pattern EMAIL_PATTERN = Pattern.compile("^[\\w-\\.]+@([\\w-]+\\.)+[\\w-]{2,4}$");
 
-    public LoginService(UserRepository userRepository, Tokenizer tokenizer, MagicLinkSender magicLinkSender, PasswordEncoder passwordEncoder) {
+    public LoginService(UserRepository userRepository, Tokenizer tokenizer, Otpfier otpfier, MagicLinkSender magicLinkSender, PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.tokenizer = tokenizer;
+        this.otpfier = otpfier;
         this.magicLinkSender = magicLinkSender;
         this.passwordEncoder = passwordEncoder;
     }
@@ -73,10 +81,19 @@ public class LoginService {
         String token = tokenizer.generateToken(tokenData);
         String link = "https://yourdomain.com/verify-magic-link?token=" + token;
 
+        // Build and send OTP for 2FA
+        OtpfierObj otpData = new OtpfierObj(
+                username,
+                "verify_otp",
+                String.format("%06d", RANDOM.nextInt(1_000_000))
+        );
+
+        String otpString = otpfier.generateOtp(otpData);
+
         if (isPhone) {
-            magicLinkSender.sendToPhone(username, link, "login");
+            magicLinkSender.sendToPhone(username, link, otpString, "login");
         } else {
-            magicLinkSender.sendToEmail(username, link, "login");
+            magicLinkSender.sendToEmail(username, link, otpString, "login");
         }
 
         LoginResult result = new LoginResult(true, true, username, "login", 900); // 15 min

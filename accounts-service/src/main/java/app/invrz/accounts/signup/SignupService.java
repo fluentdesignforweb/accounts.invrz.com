@@ -6,11 +6,15 @@ import app.invrz.accounts.signup.contracts.SignupRequest;
 import app.invrz.accounts.signup.contracts.SignupResponse;
 import app.invrz.accounts.signup.model.SignupResult;
 import app.invrz.accounts.utils.MagicLinkSender;
-import app.invrz.accounts.utils.Tokenizer;
-import app.invrz.accounts.utils.TokenizerObj;
+import app.invrz.accounts.utils.Otpfier.Otpfier;
+import app.invrz.accounts.utils.Otpfier.OtpfierObj;
+import app.invrz.accounts.utils.Tokenizer.Tokenizer;
+import app.invrz.accounts.utils.Tokenizer.TokenizerObj;
 import jakarta.transaction.Transactional;
 
+import java.security.SecureRandom;
 import java.util.Optional;
+import java.util.Random;
 import java.util.UUID;
 
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -18,16 +22,20 @@ import org.springframework.stereotype.Service;
 
 @Service
 public class SignupService {
+    
+    private static final Random RANDOM = new SecureRandom();
 
     private final UserRepository userRepository;
     private final MagicLinkSender magicLinkSender;
     private final Tokenizer tokenizer;
+    private final Otpfier otpfier;
     private final PasswordEncoder passwordEncoder;
 
-    public SignupService(UserRepository userRepository, MagicLinkSender magicLinkSender, Tokenizer tokenizer, PasswordEncoder passwordEncoder) {
+    public SignupService(UserRepository userRepository, MagicLinkSender magicLinkSender, Tokenizer tokenizer, Otpfier otpfier, PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.magicLinkSender = magicLinkSender;
         this.tokenizer = tokenizer;
+        this.otpfier = otpfier;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -60,7 +68,16 @@ public class SignupService {
             TokenizerObj tokenData = new TokenizerObj(email, "email", purpose, System.currentTimeMillis());
             String token = tokenizer.generateToken(tokenData);
             String link = "https://yourdomain.com/verify-magic-link?token=" + token;
-            magicLinkSender.sendToEmail(email, link, purpose);
+
+            // Build and send OTP for 2FA
+            OtpfierObj otpData = new OtpfierObj(
+                    email,
+                    "verify_otp",
+                    String.format("%06d", RANDOM.nextInt(1_000_000))
+            );
+            String otpString = otpfier.generateOtp(otpData);
+
+            magicLinkSender.sendToEmail(email, link, otpString, purpose);
         }
 
         return new SignupResponse(result, message);

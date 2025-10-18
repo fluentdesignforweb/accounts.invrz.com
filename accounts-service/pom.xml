@@ -80,7 +80,18 @@
 			<version>42.7.3</version> <!-- Use latest stable -->
 		</dependency>
 
-		
+		<!-- Spring Data Redis -->
+		<dependency>
+			<groupId>org.springframework.boot</groupId>
+			<artifactId>spring-boot-starter-data-redis</artifactId>
+		</dependency>
+
+		<!-- Optional: Commons Pool2 (used by Redis connection pool) -->
+		<dependency>
+			<groupId>org.apache.commons</groupId>
+			<artifactId>commons-pool2</artifactId>
+		</dependency>
+
 
 	</dependencies>
 

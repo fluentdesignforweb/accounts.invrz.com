@@ -6,16 +6,28 @@ import app.invrz.accounts.twofa.contracts.TwoFaRequest;
 import app.invrz.accounts.twofa.contracts.TwoFaResponse;
 import app.invrz.accounts.twofa.model.TwoFaResult;
 import app.invrz.accounts.utils.MagicLinkSender;
-import app.invrz.accounts.utils.TokenVerificationResult;
-import app.invrz.accounts.utils.Tokenizer;
-import app.invrz.accounts.utils.TokenizerObj;
+import app.invrz.accounts.utils.Otpfier.OtpVerificationResult;
+import app.invrz.accounts.utils.Otpfier.Otpfier;
+import app.invrz.accounts.utils.Otpfier.OtpfierObj;
+import app.invrz.accounts.utils.Tokenizer.TokenVerificationResult;
+import app.invrz.accounts.utils.Tokenizer.Tokenizer;
+import app.invrz.accounts.utils.Tokenizer.TokenizerObj;
+
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.security.SecureRandom;
 import java.util.Optional;
+import java.util.Random;
 import java.util.regex.Pattern;
 
 @Service
 public class TwoFaService {
+    
+    private static final Random RANDOM = new SecureRandom();
+
+    @Autowired
+    private Otpfier otpfier;
 
     private final UserRepository userRepository;
     private final MagicLinkSender magicLinkSender;
@@ -61,11 +73,19 @@ public class TwoFaService {
         String magicToken = tokenizer.generateToken(tokenData);
         int expires = tokenizer.verifyMagicToken(magicToken).getExpiresIn();
 
+        OtpfierObj otpData = new OtpfierObj(
+                username,
+                "verify_otp",
+                String.format("%06d", RANDOM.nextInt(1_000_000))
+        );
+
+        String otpString = otpfier.generateOtp(otpData);
+
         try {
             if ("email".equals(medium)) {
-                magicLinkSender.sendToEmail(username, magicToken, "2fa");
+                magicLinkSender.sendToEmail(username, magicToken, otpString, "2fa");
             } else {
-                magicLinkSender.sendToPhone(username, magicToken, "2fa");
+                magicLinkSender.sendToPhone(username, magicToken, otpString, "2fa");
             }
         } catch (Exception e) {
             return buildResponse(false, username, "Failed to send magic link to your " + medium + ".");
@@ -94,6 +114,35 @@ public class TwoFaService {
 
         TwoFaResult result = new TwoFaResult(true, username, msg, tokentype, authToken, expiresIn);
         return new TwoFaResponse(result, msg);
+    }
+
+    public TwoFaResponse verifyOtp(TwoFaRequest request) {
+        if (request.getUsername() == null || request.getOtp() == null) {
+            return buildResponse(false, null, "Username and OTP are required.");
+        }
+
+        OtpfierObj otpObj = new OtpfierObj(
+            request.getUsername(),
+            request.getUsertype(), // can be null or optional
+            request.getOtp()
+        );
+
+        OtpVerificationResult result = otpfier.verifyOtp(otpObj);
+
+        if (!result.isSuccess()) {
+            return buildResponse(false, otpObj.getUsername(), result.getMessage());
+        }
+
+        TwoFaResult finalResult = new TwoFaResult(
+            true,
+            result.getUsername(),
+            result.getMessage(),
+            result.getType(),
+            result.getToken(),
+            result.getExpiresIn()
+        );
+
+        return new TwoFaResponse(finalResult, result.getMessage());
     }
 
     private TwoFaResponse buildResponse(boolean success, String username, String message) {

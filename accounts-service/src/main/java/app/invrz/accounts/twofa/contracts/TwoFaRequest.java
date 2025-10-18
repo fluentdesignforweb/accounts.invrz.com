@@ -5,6 +5,7 @@ public class TwoFaRequest {
     private String usertype;
     private String token;
     private String tokentype;
+    private String otp;
 
     public String getUsername() { return username; }
     public void setUsername(String username) { this.username = username; }    
@@ -17,4 +18,7 @@ public class TwoFaRequest {
 
     public String getTokentype() { return tokentype; }
     public void setTokentype(String tokentype) { this.tokentype = tokentype; }
+
+    public String getOtp() { return otp; }
+    public void setOtp(String otp) { this.otp = otp; }
 }

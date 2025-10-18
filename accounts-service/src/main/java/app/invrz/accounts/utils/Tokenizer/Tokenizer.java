@@ -1,4 +1,4 @@
-package app.invrz.accounts.utils;
+package app.invrz.accounts.utils.Tokenizer;
 
 import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;

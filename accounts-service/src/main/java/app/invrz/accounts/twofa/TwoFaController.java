@@ -29,4 +29,11 @@ public class TwoFaController {
         TwoFaResponse response = twofaService.verifyMagicLink(token);
         return ResponseEntity.ok(response);
     }
+    
+    @PostMapping("/twofa/verify-otp")
+    public ResponseEntity<TwoFaResponse> verifyOtp(@RequestBody TwoFaRequest request) {
+        TwoFaResponse response = twofaService.verifyOtp(request);
+        return ResponseEntity.ok(response);
+    }
+
 }

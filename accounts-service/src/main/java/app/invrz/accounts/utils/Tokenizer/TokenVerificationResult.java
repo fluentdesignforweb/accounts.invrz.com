@@ -1,4 +1,4 @@
-package app.invrz.accounts.utils;
+package app.invrz.accounts.utils.Tokenizer;
 
 public class TokenVerificationResult {
     private boolean success;
