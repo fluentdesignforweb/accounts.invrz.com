@@ -32,7 +32,7 @@ public class Otpfier {
         return otp;
     }
 
-    // Verify OTP using OtpfierObj
+    // Verify OTP using OtpfierObj in Redis ttl cache
     public OtpVerificationResult verifyOtp(OtpfierObj otpRequest) {
         String key = OTP_KEY_PREFIX + otpRequest.getUsername() + OTP_KEY_PREFIX;
         String storedOtp = redisTemplate.opsForValue().get(key);
