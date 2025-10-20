@@ -86,6 +86,10 @@ public class Tokenizer {
     // helper to verify auth token used in API requests
     public TokenVerificationResult verifyAuthToken(String token) {
         try {
+            // Remove 'Bearer ' prefix if present
+            if (token.startsWith("Bearer ")) {
+                token = token.substring(7);
+            }
             DecodedJWT jwt = verify(token);
             String tokentype = jwt.getClaim("tokentype").asString();
             if (!tokentypemap.containsKey(tokentype) || tokentype.equals("magic")) {

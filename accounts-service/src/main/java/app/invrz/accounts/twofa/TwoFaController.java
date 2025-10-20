@@ -7,7 +7,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/api/twofa")
 public class TwoFaController {
     
     private final TwoFaService twofaService;
@@ -16,19 +16,19 @@ public class TwoFaController {
         this.twofaService = twofaService;
     }
 
-    @PostMapping("/twofa/send-magic-link")
+    @PostMapping("/send-magic-link")
     public ResponseEntity<TwoFaResponse> sendMagicLink(@RequestBody TwoFaRequest request) {
         TwoFaResponse response = twofaService.sendMagicLink(request);
         return ResponseEntity.ok(response);
     }
 
-    @GetMapping("/twofa/verify-magic-link")
+    @GetMapping("/verify-magic-link")
     public ResponseEntity<TwoFaResponse> verifyMagicLink(@RequestParam("token") String token) {
         TwoFaResponse response = twofaService.verifyMagicLink(token);
         return ResponseEntity.ok(response);
     }
     
-    @PostMapping("/twofa/verify-otp")
+    @PostMapping("/verify-otp")
     public ResponseEntity<TwoFaResponse> verifyOtp(@RequestBody TwoFaRequest request) {
         TwoFaResponse response = twofaService.verifyOtp(request);
         return ResponseEntity.ok(response);

@@ -40,4 +40,19 @@
   background-color: var(--secondary-bg);
   transition: 250ms;
   border-radius: 50%;
+}
+
+.border-gray {
+  border-color: transparent;
+}
+.border-gray:hover, .border-gray:focus, .border-gray:active {
+  border-color: rgba(172, 172, 172, 0.2666666667);
+}
+
+.margin-bottom--tiny {
+  margin-bottom: 12px;
+}
+
+.small-window {
+  height: 320px !important;
 }/*# sourceMappingURL=page.css.map */

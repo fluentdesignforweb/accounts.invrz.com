@@ -9,6 +9,8 @@ import java.util.UUID;
 public interface UserRepository extends JpaRepository<UserModel, UUID> {
     Optional<UserModel> findByEmail(String email);
     Optional<UserModel> findByPhone(String phone);
+    Optional<UserModel> findByUserId(UUID userId);
     boolean existsByEmail(String email);
     boolean existsByPhone(String phone);
+    boolean existsByUserId(UUID userId);
 }

@@ -46,3 +46,19 @@
     }
   }
 }
+
+.border-gray{
+  border-color: transparent;
+
+  &:hover, &:focus, &:active {
+    border-color: #acacac44;
+  }
+}
+
+.margin-bottom--tiny{
+  margin-bottom: 12px;
+}
+
+.small-window {
+  height: 320px !important;
+}

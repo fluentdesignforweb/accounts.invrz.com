@@ -3,11 +3,15 @@ import { useState, useEffect } from 'react';
 const Hooks = () => {
     const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
     const [newPassword, setNewPassword] = useState<string>("");
-    const [newEmail, setNewEmail] = useState<string>("");
-    const [dob, setDob] = useState<string>("");
-    const [isPasswordLess, setIsPasswordLess] = useState(false);
-    const [name, setName] = useState<string>("");
-    const [phoneNum, setPhoneNum] = useState<string>("");
+    const [email, setEmail] = useState<string>("defaultemail@domain");
+    const [age, setAge] = useState<string>("21");
+    const [isPasswordLess, setIsPasswordLess] = useState(true);
+    const [isVerified, setIsVerified] = useState(true);
+    const [name, setName] = useState<string>("Default Name");
+    const [phoneNum, setPhoneNum] = useState<string>("2235624623");
+
+    const [respData, setDataJson] = useState<any>(null);
+    const [currData, setCurrData] = useState<any>(null);
 
     useEffect(() => {
         // Fetch user settings on component mount
@@ -23,10 +27,13 @@ const Hooks = () => {
                 }
             });
             const data = await response.json();
+            setDataJson(data);
+            setCurrData(data);
+            setIsVerified(data.isVerified);
             setAvatarUrl(data.avatarUrl);
             setIsPasswordLess(data.isPasswordLess);
-            setNewEmail(data.email);
-            setDob(data.dateOfBirth);
+            setEmail(data.email);
+            setAge(data.dateOfBirth);
             setName(data.name);
             setPhoneNum(data.phoneNum);
         } catch (err) {
@@ -81,44 +88,36 @@ const Hooks = () => {
         input.click();
     };
 
-    const handleEmailChange = () => {
-        // Implement email change flow
-        // Show user an alert notifying them email can be changed only once a month and this will log them out of all devices and ask for confirmation
-        // If user confirms, navigate them to /twofa/userEmailId/changeEmail
+    const handleBasicSettingsChange = () => {
+        // Implement save basic settings logic here
+        // Make an api call to save currData
     };
 
-    const handlePasswordChange = () => {
-        // Implement password change flow
-        // Show user an alert notifying them this will log them out of all devices and ask for confirmation
-        // If user confirms, navigate them to /twofa/userEmailId/changePassword
+    const handleAgeChange = (age: string) => {
+        setAge(age);
+        let newData = { ...currData };
+        newData.age = age;
+        setCurrData(newData);
     };
 
-    const saveDateOfBirth = () => {
-        // Implement save date of birth flow
-        // This simply makes a request at given endpoint. The endpoint should be rate limited for once a month
-        // If rate limit is reached show user rate limit error
+    const handleNameChange = (name: string) => {
+        setName(name);
+        let newData = { ...currData };
+        newData.name = name;
+        setCurrData(newData);
     };
 
-    const handleAuthMethodToggle = async (checked: boolean) => {
-        try {
-            const response = await fetch('/api/user/setauthmethod', {
-                method: 'POST',
-                headers: {
-                    "Content-Type": "application/json",
-                    "Authorization": `Bearer ${localStorage.getItem("invrzAccessToken")}`,
-                },
-                body: JSON.stringify({ isPasswordLess: checked })
-            });
-            
-            if (response.ok) {
-                setIsPasswordLess(checked);
-            }
-        } catch (err) {
-            console.error("Failed to toggle auth method", err);
-        }
+    const handleAuthMethodToggle = (checked: boolean) => {
+        setIsPasswordLess(checked);
+        let newData = { ...currData };
+        newData.isPasswordLess = checked;
+        setCurrData(newData);
     };
 
     const handleLogoutAllDevices = async () => {
+        // Introduce a version field in user entity and token object
+        // While validating tokens, check if token version matches user entity version
+        // On logout from all devices, increment the version in user entity, effectively invalidating all existing tokens
         try {
             await fetch('/api/logout/all', {
                 method: 'POST',
@@ -134,26 +133,34 @@ const Hooks = () => {
         }
     };
 
+    const goBack = () => {
+        window.history.back();
+    };
+
     return {
         avatarUrl,
+        handleBasicSettingsChange,
         handleAvatarChange,
         isPasswordLess,
+        isVerified,
         handleAuthMethodToggle,
         logoutUser,
         handleLogoutAllDevices,
         newPassword,
         setNewPassword,
-        handlePasswordChange,
-        newEmail,
-        setNewEmail,
-        handleEmailChange,
-        dob,
-        setDob,
-        saveDateOfBirth,
+        email,
+        setEmail,
+        age,
+        setAge,
+        handleAgeChange,
         name,
         setName,
+        handleNameChange,
         phoneNum,
-        setPhoneNum
+        setPhoneNum,
+        goBack,
+        currData,
+        respData,
     };
 };
 
