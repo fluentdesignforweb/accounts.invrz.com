@@ -75,7 +75,8 @@ public class LoginService {
                 username,
                 isPhone ? "phone" : "email",
                 "magic",
-                System.currentTimeMillis()
+                System.currentTimeMillis(),
+                user.getVersion()
         );
 
         String token = tokenizer.generateToken(tokenData);

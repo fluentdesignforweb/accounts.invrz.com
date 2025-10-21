@@ -64,7 +64,7 @@ public class SignupService {
         SignupResult result = new SignupResult(isSuccess, true, email, purpose, 900); // 15 min
 
         if(isSuccess){
-            TokenizerObj tokenData = new TokenizerObj(email, "email", purpose, System.currentTimeMillis());
+            TokenizerObj tokenData = new TokenizerObj(email, "email", purpose, System.currentTimeMillis(), 1);
             String token = tokenizer.generateToken(tokenData);
 
             // Build and send OTP for 2FA
@@ -104,6 +104,7 @@ public class SignupService {
         newUser.setReferralCode(request.getReferralCode());
         newUser.setCreatedAt(java.time.LocalDateTime.now());
         newUser.setPassword(passwordEncoder.encode(request.getPassword()));
+        newUser.setVersion(1);
 
 
         userRepository.save(newUser);

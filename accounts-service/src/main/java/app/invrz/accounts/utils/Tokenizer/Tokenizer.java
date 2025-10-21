@@ -4,10 +4,16 @@ import com.auth0.jwt.JWT;
 import com.auth0.jwt.algorithms.Algorithm;
 import com.auth0.jwt.interfaces.DecodedJWT;
 import com.auth0.jwt.interfaces.JWTVerifier;
+
+import app.invrz.accounts.model.UserModel;
+import app.invrz.accounts.repository.UserRepository;
+
 import com.auth0.jwt.exceptions.JWTVerificationException;
 
 import java.util.Date;
 import java.util.Map;
+import java.util.Optional;
+import java.util.regex.Pattern;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -16,14 +22,20 @@ import org.springframework.stereotype.Component;
 public class Tokenizer {
 
     private final String secretKey;
+    private final UserRepository userRepository;
 
-    public Tokenizer(@Value("${app.jwt.secret}") String secretKey) {
+    public Tokenizer(@Value("${app.jwt.secret}") String secretKey, UserRepository userRepository) {
         this.secretKey = secretKey;
+        this.userRepository = userRepository;
     }
+
+    private static final Pattern PHONE_PATTERN = Pattern.compile("\\d{10,}");
+    private static final Pattern EMAIL_PATTERN = Pattern.compile("^[\\w-\\.]+@([\\w-]+\\.)+[\\w-]{2,4}$");
 
     // token types and their lifetimes (seconds)
     private final Map<String, Integer> tokentypemap = Map.of(
         "ultra_short", 300,        // 5 minutes (password reset, magic link)
+        "signup", 300,
         "magic", 600,              // 10 minutes (magic link)
         "short", 3600,             // 1 hour (secure operations)
         "long", 86400,             // 1 day (login token, SSO token)
@@ -48,6 +60,7 @@ public class Tokenizer {
             .withClaim("usertype", data.getUsertype())
             .withClaim("tokentype", data.getTokentype())
             .withClaim("timestamp", data.getTimestamp())
+            .withClaim("version", data.getVersion())
             .sign(algorithm);
     }
 
@@ -69,14 +82,36 @@ public class Tokenizer {
                 return new TokenVerificationResult(false, null, null, null, 0, "Token is not a magic token");
             }
             String username = jwt.getClaim("username").asString();
-
             String usertype = jwt.getClaim("usertype").asString();
+            int version = jwt.getClaim("version").asInt();
+
+
+            boolean isPhone = isPhone(username);
+            boolean isEmail = isEmail(username);
+
+            if (!isPhone && !isEmail) {
+                return new TokenVerificationResult(false, null, null, null, 0, "Not a valid token");
+            }
+
+            Optional<UserModel> userOpt = isPhone
+                ? userRepository.findByPhone(username)
+                : userRepository.findByEmail(username);
+
+            if (userOpt.isEmpty()) {
+                // no user found for this token
+                return new TokenVerificationResult(false, null, null, null, 0, "User not found for token");
+            }
+
+            if (userOpt.get().getVersion() != version) {
+                // version mismatch due to user initiating log out from all devices, token invalid
+                return new TokenVerificationResult(false, null, null, null, 0, "Not a valid token");
+            }
             
             // token valid, we can issue a new auth token if desired
-            TokenizerObj authObj = new TokenizerObj(username, usertype, "auth_long", System.currentTimeMillis());
+            TokenizerObj authObj = new TokenizerObj(username, usertype, "ultra_long", System.currentTimeMillis(), version);
             String newAuthToken = this.generateToken(authObj);
             int expiresIn = tokentypemap.get("ultra_long");
-            return new TokenVerificationResult(true, username, "auth_long", newAuthToken, expiresIn,
+            return new TokenVerificationResult(true, username, "ultra_long", newAuthToken, expiresIn,
                     "Magic link verified, auth token generated");
         } catch (JWTVerificationException ex) {
             return new TokenVerificationResult(false, null, null, null, 0, "Invalid or expired magic token");
@@ -98,6 +133,29 @@ public class Tokenizer {
             }
             String username = jwt.getClaim("username").asString();
             String usertype = jwt.getClaim("usertype").asString();
+            int version = jwt.getClaim("version").asInt();
+
+
+            boolean isPhone = isPhone(username);
+            boolean isEmail = isEmail(username);
+
+            if (!isPhone && !isEmail) {
+                return new TokenVerificationResult(false, null, null, null, 0, "Not a valid token");
+            }
+
+            Optional<UserModel> userOpt = isPhone
+                ? userRepository.findByPhone(username)
+                : userRepository.findByEmail(username);
+
+            if (userOpt.isEmpty()) {
+                // no user found for this token
+                return new TokenVerificationResult(false, null, null, null, 0, "User not found for token");
+            }
+
+            if (userOpt.get().getVersion() != version) {
+                // version mismatch due to user initiating log out from all devices, token invalid
+                return new TokenVerificationResult(false, null, null, null, 0, "Not a valid token");
+            }
 
             // Optionally: refresh token if near expiry
             Date exp = jwt.getExpiresAt();
@@ -112,15 +170,23 @@ public class Tokenizer {
             // If token is close to expiry, refresh it
             if (timeLeft < (expirySeconds * 1000L) / 2) {
                 // e.g. refresh if less than half of time left
-                TokenizerObj newObj = new TokenizerObj(username, usertype, tokentype, System.currentTimeMillis());
+                TokenizerObj newObj = new TokenizerObj(username, usertype, tokentype, System.currentTimeMillis(), version);
                 outgoingToken = this.generateToken(newObj);
                 outgoingExpire = tokentypemap.get(tokentype);
             }
-
+            
             return new TokenVerificationResult(true, username, tokentype, outgoingToken, outgoingExpire,
                     "Auth token valid");
         } catch (JWTVerificationException ex) {
             return new TokenVerificationResult(false, null, null, null, 0, "Invalid or expired auth token");
         }
+    }
+
+    private boolean isPhone(String input) {
+        return PHONE_PATTERN.matcher(input).matches();
+    }
+
+    private boolean isEmail(String input) {
+        return EMAIL_PATTERN.matcher(input).matches();
     }
 }

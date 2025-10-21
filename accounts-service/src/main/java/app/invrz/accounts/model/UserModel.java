@@ -26,6 +26,7 @@ public class UserModel {
     private String profilePictureUrl;
     private boolean isPasswordless;
     private int usertype;
+    private int version;
 
     private boolean verified;
     private boolean activated;
@@ -118,6 +119,14 @@ public class UserModel {
 
     public void setUsertype(int usertype) {
         this.usertype = usertype;
+    }
+
+    public int getVersion() {
+        return version;
+    }
+
+    public void setVersion(int version) {
+        this.version = version;
     }
 
     public boolean isVerified() {

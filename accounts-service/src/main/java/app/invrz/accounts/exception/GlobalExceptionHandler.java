@@ -15,11 +15,12 @@ public class GlobalExceptionHandler {
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<?> handleGeneral(Exception ex) {
-        String errorStack = new String();
-        for(StackTraceElement element : ex.getStackTrace()){
-            errorStack += element.toString() + "\n";
-        }
-        return ResponseEntity.internalServerError().body(new ErrorResponse("Unexpected Error Occurred - " + ex + "\n" + errorStack));
+        // String errorStack = new String();
+        // for(StackTraceElement element : ex.getStackTrace()){
+        //     errorStack += element.toString() + "\n";
+        // }
+        return ResponseEntity.internalServerError().body(new ErrorResponse("Unexpected Error Occurred"));
+        // - " + ex + "\n" + errorStack
     }
 
     static class ErrorResponse {

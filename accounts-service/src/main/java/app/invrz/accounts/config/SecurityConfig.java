@@ -26,7 +26,9 @@ public class SecurityConfig {
     public SecurityFilterChain filterChain(HttpSecurity http) throws Exception {
         return http
             .csrf(csrf -> csrf.disable())
+            .cors(cors -> cors.configure(http))
             .authorizeHttpRequests(auth -> auth
+                .requestMatchers("/api/twofa/logout-all").authenticated()
                 .requestMatchers("/api/userprofile/**").authenticated()
                 .anyRequest().permitAll()
             )

@@ -1,4 +1,5 @@
 import { useState, useEffect } from 'react';
+const apiUrl = import.meta.env.VITE_URL;
 
 const Hooks = () => {
     const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
@@ -14,13 +15,12 @@ const Hooks = () => {
     const [currData, setCurrData] = useState<any>(null);
 
     useEffect(() => {
-        // Fetch user settings on component mount
         fetchUserSettings();
     }, []);
 
     const fetchUserSettings = async () => {
         try {
-            const response = await fetch("/api/user/getusersettings", {
+            const response = await fetch(apiUrl + "/api/userprofile/profile", {
                 headers: {
                     "Content-Type": "application/json",
                     "Authorization": `Bearer ${localStorage.getItem("invrzAccessToken")}`
@@ -43,13 +43,6 @@ const Hooks = () => {
 
     const logoutUser = async () => {
         try {
-            await fetch("/api/logout", {
-                method: "POST",
-                headers: {
-                    "Content-Type": "application/json",
-                    "Authorization": `Bearer ${localStorage.getItem("invrzAccessToken")}`
-                }
-            });
             localStorage.removeItem("invrzAccessToken");
             location.reload();
         } catch (err) {
@@ -119,15 +112,21 @@ const Hooks = () => {
         // While validating tokens, check if token version matches user entity version
         // On logout from all devices, increment the version in user entity, effectively invalidating all existing tokens
         try {
-            await fetch('/api/logout/all', {
-                method: 'POST',
+            const token = localStorage.getItem("invrzAccessToken");
+            const response = await fetch(apiUrl + "/api/twofa/logout-all", {
                 headers: {
                     "Content-Type": "application/json",
-                    "Authorization": `Bearer ${localStorage.getItem("invrzAccessToken")}`
+                    "Authorization": `Bearer ${token}`
                 }
             });
-            localStorage.removeItem("invrzAccessToken");
-            location.reload();
+            if(response.ok){
+                alert("Logout from all devices successful, please login again.");
+                localStorage.removeItem("invrzAccessToken");
+                location.reload();
+            }else{
+                alert("Failed to logout from all devices");
+                throw new Error("Failed to logout from all devices");
+            }
         } catch (err) {
             console.error("Failed to logout from all devices", err);
         }

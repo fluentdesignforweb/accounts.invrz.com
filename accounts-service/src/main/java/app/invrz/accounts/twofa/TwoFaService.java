@@ -69,7 +69,7 @@ public class TwoFaService {
             return buildResponse(false, username, "User not registered with provided " + medium + ".");
         }
 
-        TokenizerObj tokenData = new TokenizerObj(username, usertype, tokentype, System.currentTimeMillis());
+        TokenizerObj tokenData = new TokenizerObj(username, usertype, tokentype, System.currentTimeMillis(), userOpt.get().getVersion());
         String magicToken = tokenizer.generateToken(tokenData);
         int expires = tokenizer.verifyMagicToken(magicToken).getExpiresIn();
 
@@ -100,8 +100,6 @@ public class TwoFaService {
         if (token == null || token.isEmpty()) {
             return buildResponse(false, null, "Token is required.");
         }
-
-        // System.out.println("Verifying magic link token: " + token);
 
         try{
             TokenVerificationResult tv = tokenizer.verifyMagicToken(token);
@@ -148,7 +146,7 @@ public class TwoFaService {
 
         if (!result.isSuccess()) {
             return buildResponse(false, otpObj.getUsername(), result.getMessage());
-        }    
+        }
         
         // Mark user as verified
         Optional<UserModel> userOpt = userRepository.findByEmail(otpObj.getUsername());
@@ -170,6 +168,36 @@ public class TwoFaService {
         );
 
         return new TwoFaResponse(finalResult, result.getMessage());
+    }
+
+    public TwoFaResponse logoutall(String username) {
+        try{
+            System.out.println("Logging out all for user: " + username);
+            if (username == null || username.trim().isEmpty()) {
+                return buildResponse(false, null, "Username is required for logout all.");
+            }
+
+            Optional<UserModel> userOpt;
+            if (isValidEmail(username)) {
+                userOpt = userRepository.findByEmail(username);
+            } else if (isValidPhone(username)) {
+                userOpt = userRepository.findByPhone(username);
+            } else {
+                return buildResponse(false, null, "Invalid username format. Must be a valid email or phone number.");
+            }
+
+            if (userOpt.isEmpty()) {
+                return buildResponse(false, username, "User not found for logout all.");
+            }
+
+            UserModel user = userOpt.get();
+            user.setVersion(user.getVersion() + 1); // Increment version to invalidate existing tokens
+            userRepository.save(user);
+
+            return buildResponse(true, username, "Logged out from all devices successfully.");
+        }catch(Exception ex){
+            return buildResponse(false, null, "Invalid or expired token.");
+        }
     }
 
     private TwoFaResponse buildResponse(boolean success, String username, String message) {
