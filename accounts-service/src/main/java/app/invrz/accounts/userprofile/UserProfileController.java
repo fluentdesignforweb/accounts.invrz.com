@@ -3,6 +3,7 @@ package app.invrz.accounts.userprofile;
 import app.invrz.accounts.userprofile.contracts.UserProfileRequest;
 import app.invrz.accounts.userprofile.contracts.UserProfileResponse;
 import app.invrz.accounts.userprofile.model.UserProfileResult;
+import app.invrz.accounts.utils.Tokenizer.TokenVerificationResult;
 import app.invrz.accounts.utils.Tokenizer.TokenizerObj;
 
 import org.springframework.http.ResponseEntity;
@@ -20,17 +21,18 @@ public class UserProfileController {
     }
 
     private ResponseEntity<UserProfileResponse> unauthorizedResponse(int statusCode, String message) {
-        UserProfileResult result = new UserProfileResult(false, null, null, null, null, 0);
+        UserProfileResult result = new UserProfileResult(false, null, null, 0, null, null, null, false, false, null, null, false);
         return ResponseEntity.status(statusCode).body(new UserProfileResponse(result, message));
     }
 
     @GetMapping("/profile")
     public ResponseEntity<UserProfileResponse> getProfile(
-            @AuthenticationPrincipal TokenizerObj tokenUser,
+            @AuthenticationPrincipal TokenVerificationResult tokenUser,
             @RequestParam("username") String username) {
 
         if (tokenUser == null) {
-            return unauthorizedResponse(401, "You are not authorized to perform this action. Please login to continue.");
+            // return unauthorizedResponse(401, "You are not authorized to perform this action. Please login to continue.");
+            return ResponseEntity.ok(userprofileService.getLimitedProfile(username));
         }
 
         // If viewing someone else's profile → show visitor view
@@ -44,26 +46,7 @@ public class UserProfileController {
 
     @PutMapping("/update-profile")
     public ResponseEntity<UserProfileResponse> updateProfile(
-            @AuthenticationPrincipal TokenizerObj tokenUser,
-            @RequestBody UserProfileRequest request) {
-
-        if (tokenUser == null) {
-            return unauthorizedResponse(401, "You are not authorized to perform this action. Please login to continue.");
-        }
-
-        if (!tokenUser.getUsername().equals(request.getUsername())) {
-            return unauthorizedResponse(403, "You can only update your own profile information.");
-        }
-
-        // Ensure the username in the token matches the username in the request
-        request.setUsername(tokenUser.getUsername());
-
-        return ResponseEntity.ok(userprofileService.updateUserProfile(request));
-    }
-
-    @PostMapping("/update-profile-sensitive")
-    public ResponseEntity<UserProfileResponse> updatepassword(
-            @AuthenticationPrincipal TokenizerObj tokenUser,
+            @AuthenticationPrincipal TokenVerificationResult tokenUser,
             @RequestBody UserProfileRequest request) {
 
         if (tokenUser == null) {

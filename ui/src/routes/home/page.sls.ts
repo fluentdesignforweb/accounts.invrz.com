@@ -32,6 +32,7 @@ const languageEntries: LanguageEntries = {
         "changeloginmodewindowtitle": "Change Login Mode",
         "changeloginmodewindowdesc": "Toggle your login mode above and click 'Update' to update your login mode.",
         "saveName": "Update",
+        "connectedapps": "Connected Apps"
     },
 };
 

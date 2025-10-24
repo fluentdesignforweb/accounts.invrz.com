@@ -100,7 +100,7 @@ const Home = () => {
                     <span onClick={() => toggleWindow("changeagewindowviewid")}>{hooks.age}</span>
                   </p>
                   <p className="text--regular text--bold">
-                    {hooks.phoneNum + ", "}
+                    <span onClick={() => toggleWindow("changephonewindowviewid")}>{hooks.phoneNum + ", "}</span>
                     <span onClick={() => toggleWindow("changeloginmodewindowviewid")}>{hooks.isPasswordLess ? slsdata.passwordlessLogin : slsdata.twoFactorAuth}</span>
                   </p>
                 </div>
@@ -127,7 +127,7 @@ const Home = () => {
 
                   <a href="#"
                     className="form-input bg-body text-brand text--no-decoration text-align--left border--solid border--medium border-gray border--smoother padding--tiny grid-row col-width-15 margin-bottom--tiny">
-                    <span className="col-width-14">{slsdata.changePhoneNum}</span>
+                    <span className="col-width-14">{slsdata.connectedapps}</span>
                     <span style={{ marginTop: "-3px" }} className="text-body text-align--right"> {">"}</span>
                   </a>
 
@@ -207,6 +207,31 @@ const Home = () => {
                       className="form-input text-body border--solid border--medium border-transparent border--smooth padding--tiny col-width-15 bg-body"
                     /><br /><br />
                     <button onClick={() => toggleWindow("changeagewindowviewid")}
+                      className="form-input bg-brand text-brand border--solid border--thin border-body border--smooth padding--tiny col-width-15">
+                      {slsdata.saveName}
+                    </button><br /><br />
+                    {/* <p className="text-align--center">{slsdata.changenamewindowdesc}</p> */}
+                  </div>
+                </div>
+              </div>
+
+              <div className="window-view padding--small row-middle" id="changephonewindowviewid" style={{ display: "none" }}>
+                <div className="window-title bg-muted-light text-muted">
+                  <span className="window-title-text">{slsdata.changeagewindowtitle}</span>
+                  <button className="window-title-action bg-error border--none border--smooth" onClick={() => toggleWindow("changephonewindowviewid")}>&nbsp;&nbsp; X &nbsp;&nbsp;</button>
+                </div>
+                <div className="window-content bg-body-dark text-body small-window">
+                  <div className="content-view padding--small row-middle">
+                    <input
+                      name="Phone"
+                      type="number"
+                      max={9999999999}
+                      placeholder="Phone Number"
+                      value={hooks.newPhone}
+                      onChange={(e) => { hooks.handlePhoneNumChange(e.target.value) }}
+                      className="form-input text-body border--solid border--medium border-transparent border--smooth padding--tiny col-width-15 bg-body"
+                    /><br /><br />
+                    <button onClick={hooks.verifyNewPhoneNumber} id="phonenumberupdatebutton" 
                       className="form-input bg-brand text-brand border--solid border--thin border-body border--smooth padding--tiny col-width-15">
                       {slsdata.saveName}
                     </button><br /><br />

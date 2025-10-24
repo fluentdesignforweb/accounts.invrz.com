@@ -3,13 +3,16 @@ const apiUrl = import.meta.env.VITE_URL;
 
 const Hooks = () => {
     const [avatarUrl, setAvatarUrl] = useState<string | null>(null);
-    const [newPassword, setNewPassword] = useState<string>("");
-    const [email, setEmail] = useState<string>("defaultemail@domain");
+    const [newPhone, setNewPhone] = useState<string>("");
+    const [email, setEmail] = useState<string>("saurav.saurav7@gmail.com");
     const [age, setAge] = useState<string>("21");
     const [isPasswordLess, setIsPasswordLess] = useState(true);
     const [isVerified, setIsVerified] = useState(true);
     const [name, setName] = useState<string>("Default Name");
     const [phoneNum, setPhoneNum] = useState<string>("2235624623");
+    const [isPhoneVerified, setIsPhoneVerified] = useState<boolean>(false);
+    const [createdAt, setCreatedAt] = useState<string | null>(null);
+    const [lastLoginAt, setLastLoginAt] = useState<string | null>(null);
 
     const [respData, setDataJson] = useState<any>(null);
     const [currData, setCurrData] = useState<any>(null);
@@ -20,7 +23,7 @@ const Hooks = () => {
 
     const fetchUserSettings = async () => {
         try {
-            const response = await fetch(apiUrl + "/api/userprofile/profile", {
+            const response = await fetch(apiUrl + "/api/userprofile/profile?username=" + email, {
                 headers: {
                     "Content-Type": "application/json",
                     "Authorization": `Bearer ${localStorage.getItem("invrzAccessToken")}`
@@ -29,13 +32,16 @@ const Hooks = () => {
             const data = await response.json();
             setDataJson(data);
             setCurrData(data);
-            setIsVerified(data.isVerified);
-            setAvatarUrl(data.avatarUrl);
-            setIsPasswordLess(data.isPasswordLess);
-            setEmail(data.email);
-            setAge(data.dateOfBirth);
             setName(data.name);
-            setPhoneNum(data.phoneNum);
+            setAge(data.age);
+            setAvatarUrl(data.profilePictureUrl);
+            setPhoneNum(data.phoneNumber);
+            setNewPhone(data.phoneNumber);
+            setEmail(data.email);
+            setIsVerified(data.verified);
+            setCreatedAt(data.createdAt);
+            setLastLoginAt(data.lastLoginAt);
+            setIsPasswordLess(data.passwordless);
         } catch (err) {
             console.error("Failed to fetch user settings", err);
         }
@@ -55,35 +61,88 @@ const Hooks = () => {
         const input = document.createElement('input');
         input.type = 'file';
         input.accept = 'image/*';
+
         input.onchange = async (e) => {
             const file = (e.target as HTMLInputElement).files?.[0];
-            if (file) {
-                const formData = new FormData();
-                formData.append('avatar', file);
-                try {
-                    const response = await fetch('/api/user/avatar', {
-                        method: 'POST',
-                        headers: {
-                            "Content-Type": "application/json",
-                            "Authorization": `Bearer ${localStorage.getItem("invrzAccessToken")}`
-                        },
-                        body: formData
-                    });
-                    if (response.ok) {
-                        const data = await response.json();
-                        setAvatarUrl(data.avatarUrl);
-                    }
-                } catch (err) {
-                    console.error("Failed to upload avatar", err);
-                }
-            }
+            if (!file) return;
+
+            const reader = new FileReader();
+
+            reader.onload = () => {
+                const base64String = reader.result as string;
+
+                // Update avatar preview
+                setAvatarUrl(base64String);
+
+                // Update currData with new profilePictureUrl
+                let updatedData = { ...currData }
+                updatedData.profilePictureUrl = base64String;
+
+                setCurrData(updatedData);
+            };
+
+            reader.onerror = () => {
+                console.error("Failed to read avatar file.");
+            };
+
+            reader.readAsDataURL(file); // This converts to Base64 string
         };
+
         input.click();
     };
 
-    const handleBasicSettingsChange = () => {
-        // Implement save basic settings logic here
-        // Make an api call to save currData
+    const handleBasicSettingsChange = async () => {
+        const token = localStorage.getItem("invrzAccessToken");
+
+        const updatedFields: any = {
+            // always required
+            username: currData.username,
+
+            name: currData.name !== respData.name ? currData.name : null,
+            age: currData.age !== respData.age ? currData.age : null,
+            passwordless: currData.passwordless !== respData.passwordless ? currData.passwordless : null,
+            profilePictureUrl: currData.profilePictureUrl !== respData.profilePictureUrl ? currData.profilePictureUrl : null,
+
+            // These are not editable in basic settings flow — always send as null
+            password: null,
+            phoneNumber: null
+        };
+
+        try {
+            const response = await fetch(apiUrl + "/api/userprofile/update-profile", {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${token}`
+                },
+                body: JSON.stringify(updatedFields)
+            });
+
+            const data = await response.json();
+
+            if (response.ok && data.success) {
+                alert("Profile updated successfully.");
+                setDataJson(data);      // refresh baseline response
+                setCurrData(data);      // updated user data                    
+                setName(data.name);
+                setAge(data.age);
+                setAvatarUrl(data.profilePictureUrl);
+                setPhoneNum(data.phoneNumber);
+                setNewPhone(data.phoneNumber);
+                setEmail(data.email);
+                setIsVerified(data.verified);
+                setCreatedAt(data.createdAt);
+                setLastLoginAt(data.lastLoginAt);
+                setIsPasswordLess(data.passwordless);
+            } else {
+                console.error("Update failed:", data.message || "Unknown error");
+                alert("Update failed: " + (data.message || "Unknown error"));
+            }
+
+        } catch (err) {
+            console.error("Profile update request failed", err);
+            alert("Network or server error while updating profile.");
+        }
     };
 
     const handleAgeChange = (age: string) => {
@@ -103,9 +162,58 @@ const Hooks = () => {
     const handleAuthMethodToggle = (checked: boolean) => {
         setIsPasswordLess(checked);
         let newData = { ...currData };
-        newData.isPasswordLess = checked;
+        newData.passwordless = checked;
         setCurrData(newData);
     };
+
+    const handlePhoneNumChange = (number: string) => {
+        setNewPhone(number);
+    };
+
+    const verifyNewPhoneNumber = async () => {
+        // takes in new phone number and confirms it's not already linked to some other user and sends otp/magic link to it.
+        try{
+            // Disable submit button to prevent multiple submissions and show loading state
+            document.getElementById("phonenumberupdatebutton")!.setAttribute("disabled", "true");
+            document.getElementById("phonenumberupdatebutton")!.innerText = "Verifying Phone Number...";
+
+            const updatePhoneNumberBody = {
+                email: email,
+                phone: newPhone
+            }
+
+            //Todo. Think about token, do we need to pass on more data, 
+            // or do something like login does, fetch data from user repository in server itself
+        
+            const token = localStorage.getItem("invrzAccessToken");
+
+            const response = await fetch(apiUrl + "/api/userprofile/verify-phone-number", {
+                method: "PUT",
+                headers: {
+                    "Content-Type": "application/json",
+                    "Authorization": `Bearer ${token}`
+                },
+                body: JSON.stringify(updatePhoneNumberBody)
+            });
+
+            const data = await response.json();
+
+            if (response.ok && data.success) {
+                // Handle successful phone number verification, e.g., redirect to twofascreen with phone number as user
+                const responseJson = await response.json();
+                if(responseJson.phone){
+                    location.replace(`/twofa/${responseJson.phone}`)
+                }
+            } else {
+                console.error("Update failed:", data.message || "Unknown error");
+                alert("Update failed: " + (data.message || "Unknown error"));
+                
+                document.getElementById("phonenumberupdatebutton")!.removeAttribute("disabled");
+            }
+        } catch (err) {
+            console.error("Login error:", err);
+        }
+    }
 
     const handleLogoutAllDevices = async () => {
         // Introduce a version field in user entity and token object
@@ -142,11 +250,14 @@ const Hooks = () => {
         handleAvatarChange,
         isPasswordLess,
         isVerified,
+        isPhoneVerified,
+        lastLoginAt,
+        createdAt,
         handleAuthMethodToggle,
         logoutUser,
         handleLogoutAllDevices,
-        newPassword,
-        setNewPassword,
+        newPhone,
+        setNewPhone,
         email,
         setEmail,
         age,
@@ -155,11 +266,14 @@ const Hooks = () => {
         name,
         setName,
         handleNameChange,
+        handlePhoneNumChange,
+        verifyNewPhoneNumber,
         phoneNum,
         setPhoneNum,
         goBack,
         currData,
         respData,
+        setIsPhoneVerified,
     };
 };
 

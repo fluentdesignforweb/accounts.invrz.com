@@ -34,7 +34,7 @@ public class JwtAuthFilter extends OncePerRequestFilter {
             TokenVerificationResult result = tokenizer.verifyAuthToken(authHeader);
             
             if (result.isSuccess()) {
-                System.out.println("token data - " + result.getToken() + ", " + result.getUsername()); // Working as expected
+                // System.out.println("token data - " + result.getToken() + ", " + result.getUsername()); // Working as expected
                 UsernamePasswordAuthenticationToken authentication =
                         new UsernamePasswordAuthenticationToken(
                                 result, null, List.of()); // You can add roles here

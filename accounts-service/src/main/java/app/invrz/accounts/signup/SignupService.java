@@ -105,6 +105,7 @@ public class SignupService {
         newUser.setCreatedAt(java.time.LocalDateTime.now());
         newUser.setPassword(passwordEncoder.encode(request.getPassword()));
         newUser.setVersion(1);
+        newUser.setPhoneVerified(false);
 
 
         userRepository.save(newUser);

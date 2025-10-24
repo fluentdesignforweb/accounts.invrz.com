@@ -6,7 +6,7 @@ import java.util.Set;
 import java.util.UUID;
 
 @Entity
-@Table(name = "users", uniqueConstraints = @UniqueConstraint(columnNames = {"email"}))
+@Table(name = "users", uniqueConstraints = @UniqueConstraint(columnNames = { "email" }))
 public class UserModel {
 
     @Id
@@ -23,6 +23,7 @@ public class UserModel {
     private String name;
     private Integer age;
 
+    @Column(name = "profile_picture_url", columnDefinition = "TEXT")
     private String profilePictureUrl;
     private boolean isPasswordless;
     private int usertype;
@@ -30,6 +31,7 @@ public class UserModel {
 
     private boolean verified;
     private boolean activated;
+    private boolean phoneVerified;
 
     private String referralCode;
 
@@ -145,6 +147,14 @@ public class UserModel {
         this.activated = activated;
     }
 
+    public boolean isPhoneVerified() {
+        return phoneVerified;
+    }
+
+    public void setPhoneVerified(boolean phoneVerified) {
+        this.phoneVerified = phoneVerified;
+    }
+
     public String getReferralCode() {
         return referralCode;
     }
@@ -175,6 +185,29 @@ public class UserModel {
 
     public void setLastLoginAt(LocalDateTime lastLoginAt) {
         this.lastLoginAt = lastLoginAt;
+    }
+
+    @Override
+    public String toString() {
+        return new StringBuilder("UserModel{")
+                .append("userId=").append(userId)
+                .append(", email='").append(email).append('\'')
+                .append(", phone='").append(phone).append('\'')
+                .append(", name='").append(name).append('\'')
+                .append(", age=").append(age)
+                .append(", profilePictureUrl='").append(profilePictureUrl).append('\'')
+                .append(", isPasswordless=").append(isPasswordless)
+                .append(", usertype=").append(usertype)
+                .append(", version=").append(version)
+                .append(", verified=").append(verified)
+                .append(", activated=").append(activated)
+                .append(", phoneVerified=").append(phoneVerified)
+                .append(", referralCode='").append(referralCode).append('\'')
+                .append(", connectedAppIds=").append(connectedAppIds)
+                .append(", createdAt=").append(createdAt)
+                .append(", lastLoginAt=").append(lastLoginAt)
+                .append('}')
+                .toString();
     }
 
 }
