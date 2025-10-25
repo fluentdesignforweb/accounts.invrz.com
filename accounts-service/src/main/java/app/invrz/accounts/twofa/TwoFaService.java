@@ -16,6 +16,8 @@ import app.invrz.accounts.utils.Tokenizer.TokenizerObj;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import com.auth0.jwt.exceptions.JWTVerificationException;
+
 import java.security.SecureRandom;
 import java.util.Optional;
 import java.util.Random;
@@ -101,44 +103,87 @@ public class TwoFaService {
             return buildResponse(false, null, "Token is required.");
         }
 
-        try{
+        try {
             TokenVerificationResult tv = tokenizer.verifyMagicToken(token);
             if (!tv.isSuccess()) {
                 return buildResponse(false, null, tv.getMessage());
             }
 
-            String username = tv.getUsername();
-            String tokentype = tv.getType(); // e.g., "auth_long"
-            String authToken = tv.getToken();
+            String tokentype = tv.getType();       // e.g., "auth_long"
+            String authToken = tv.getToken();      // issued auth token
+            String usertype = tv.getUsertype();    // may include phone verification prefix
             int expiresIn = tv.getExpiresIn();
-            String msg = "Magic link verified. Auth token issued.";
 
-            // Mark user as verified
-            Optional<UserModel> userOpt = userRepository.findByEmail(username);
-            if (userOpt.isPresent()) {
+            String email;   // canonical identifier
+            String msg;
+
+            if (usertype != null && usertype.startsWith("verify_phone|")) {
+                // ---- PHONE VERIFICATION ----
+                email = usertype.substring("verify_phone|".length()); // extract email from usertype
+
+                Optional<UserModel> userOpt = userRepository.findByEmail(email);
+                if (userOpt.isEmpty()) {
+                    return buildResponse(false, null, "User not found for phone verification.");
+                }
+
+                UserModel user = userOpt.get();
+                if (!user.isPhoneVerified()) {
+                    user.setPhoneVerified(true);
+                    userRepository.save(user);
+                }
+
+                // Optional: decide whether to issue auth token for phone verification
+                // If not needed, set authToken = null; expiresIn = 0;
+                msg = "Phone number verified successfully.";
+
+            } else {
+                // ---- EMAIL / LOGIN VERIFICATION ----
+                email = tv.getUsername(); // standard email as username
+
+                Optional<UserModel> userOpt = userRepository.findByEmail(email);
+                if (userOpt.isEmpty()) {
+                    return buildResponse(false, null, "User not found for email verification.");
+                }
+
                 UserModel user = userOpt.get();
                 if (!user.isVerified()) {
                     user.setVerified(true);
                     userRepository.save(user);
                 }
+
+                msg = "Magic link verified. Auth token issued.";
             }
 
-            TwoFaResult result = new TwoFaResult(true, username, msg, tokentype, authToken, expiresIn);
-            return new TwoFaResponse(result, msg);            
-        }catch(Exception ex){
-            return buildResponse(false, null, "Invalid or expired magic token.");
-        }
+            // Return consistent TwoFaResult using email as canonical identifier
+            TwoFaResult result = new TwoFaResult(true, email, msg, tokentype, authToken, expiresIn);
+            return new TwoFaResponse(result, msg);
 
+        } catch (JWTVerificationException ex) {
+            // Token is invalid or expired
+            return buildResponse(false, null, "Invalid or expired magic token.");
+        } catch (Exception ex) {
+            // Catch-all for unexpected errors, with logging
+            ex.printStackTrace();
+            return buildResponse(false, null, "An unexpected error occurred while verifying the magic link.");
+        }
     }
+
 
     public TwoFaResponse verifyOtp(TwoFaRequest request) {
         if (request.getUsername() == null || request.getOtp() == null) {
             return buildResponse(false, null, "Username and OTP are required.");
         }
 
+        boolean isPhone = isValidPhone(request.getUsername());
+        boolean isEmail = isValidEmail(request.getUsername());
+
+        if (!isPhone && !isEmail) {
+            return buildResponse(false, request.getUsername(), "Invalid username format.");
+        }
+
         OtpfierObj otpObj = new OtpfierObj(
             request.getUsername(),
-            "verify_otp", // can be null or optional
+            "verify_otp", // dynamic type
             request.getOtp()
         );
 
@@ -147,15 +192,20 @@ public class TwoFaService {
         if (!result.isSuccess()) {
             return buildResponse(false, otpObj.getUsername(), result.getMessage());
         }
-        
+
         // Mark user as verified
-        Optional<UserModel> userOpt = userRepository.findByEmail(otpObj.getUsername());
+        Optional<UserModel> userOpt = isPhone
+            ? userRepository.findByPhone(otpObj.getUsername())
+            : userRepository.findByEmail(otpObj.getUsername());
+
         if (userOpt.isPresent()) {
             UserModel user = userOpt.get();
-            if (!user.isVerified()) {
+            if (isPhone && !user.isPhoneVerified()) {
+                user.setPhoneVerified(true);
+            } else if (!isPhone && !user.isVerified()) {
                 user.setVerified(true);
-                userRepository.save(user);
             }
+            userRepository.save(user);
         }
 
         TwoFaResult finalResult = new TwoFaResult(
@@ -169,6 +219,7 @@ public class TwoFaService {
 
         return new TwoFaResponse(finalResult, result.getMessage());
     }
+
 
     public TwoFaResponse logoutall(String username) {
         try{

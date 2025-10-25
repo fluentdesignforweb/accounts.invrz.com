@@ -4,7 +4,6 @@ import app.invrz.accounts.userprofile.contracts.UserProfileRequest;
 import app.invrz.accounts.userprofile.contracts.UserProfileResponse;
 import app.invrz.accounts.userprofile.model.UserProfileResult;
 import app.invrz.accounts.utils.Tokenizer.TokenVerificationResult;
-import app.invrz.accounts.utils.Tokenizer.TokenizerObj;
 
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -21,7 +20,8 @@ public class UserProfileController {
     }
 
     private ResponseEntity<UserProfileResponse> unauthorizedResponse(int statusCode, String message) {
-        UserProfileResult result = new UserProfileResult(false, null, null, 0, null, null, null, false, false, null, null, false);
+        UserProfileResult result = new UserProfileResult(false, null, null, 0, null, null, null, false, false, null,
+                null, false);
         return ResponseEntity.status(statusCode).body(new UserProfileResponse(result, message));
     }
 
@@ -31,7 +31,8 @@ public class UserProfileController {
             @RequestParam("username") String username) {
 
         if (tokenUser == null) {
-            // return unauthorizedResponse(401, "You are not authorized to perform this action. Please login to continue.");
+            // return unauthorizedResponse(401, "You are not authorized to perform this
+            // action. Please login to continue.");
             return ResponseEntity.ok(userprofileService.getLimitedProfile(username));
         }
 
@@ -44,13 +45,39 @@ public class UserProfileController {
         return ResponseEntity.ok(userprofileService.getUserProfile(tokenUser.getUsername()));
     }
 
+    @PostMapping("/verify-phone-number")
+    public ResponseEntity<UserProfileResponse> verifyPhoneNumber(
+            @AuthenticationPrincipal TokenVerificationResult tokenUser,
+            @RequestBody UserProfileRequest request) {
+
+        if (tokenUser == null) {
+            return unauthorizedResponse(401,
+                    "You are not authorized to perform this action. Please login to continue.");
+        }
+
+        if (!tokenUser.getUsername().equals(request.getUsername())) {
+            return unauthorizedResponse(403, "You can only update your own profile information.");
+        }
+
+        request.setUsername(tokenUser.getUsername());
+
+        UserProfileResponse verifyPhoneNumberServiceCall = userprofileService.verifyPhoneNumber(request);
+
+        if(verifyPhoneNumberServiceCall.isSuccess()){
+            return ResponseEntity.ok(verifyPhoneNumberServiceCall);
+        }
+        
+        return unauthorizedResponse(501, verifyPhoneNumberServiceCall.getMessage());
+    }
+
     @PutMapping("/update-profile")
     public ResponseEntity<UserProfileResponse> updateProfile(
             @AuthenticationPrincipal TokenVerificationResult tokenUser,
             @RequestBody UserProfileRequest request) {
 
         if (tokenUser == null) {
-            return unauthorizedResponse(401, "You are not authorized to perform this action. Please login to continue.");
+            return unauthorizedResponse(401,
+                    "You are not authorized to perform this action. Please login to continue.");
         }
 
         if (!tokenUser.getUsername().equals(request.getUsername())) {
@@ -60,6 +87,12 @@ public class UserProfileController {
         // Ensure the username in the token matches the username in the request
         request.setUsername(tokenUser.getUsername());
 
-        return ResponseEntity.ok(userprofileService.updateUserProfile(request));
+        UserProfileResponse updateUserProfileServiceCall = userprofileService.updateUserProfile(request);
+
+        if(updateUserProfileServiceCall.isSuccess()){
+            return ResponseEntity.ok(updateUserProfileServiceCall);
+        }
+        
+        return unauthorizedResponse(501, updateUserProfileServiceCall.getMessage());
     }
 }

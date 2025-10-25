@@ -5,12 +5,16 @@ import app.invrz.accounts.repository.UserRepository;
 import app.invrz.accounts.userprofile.contracts.UserProfileRequest;
 import app.invrz.accounts.userprofile.contracts.UserProfileResponse;
 import app.invrz.accounts.userprofile.model.UserProfileResult;
+import app.invrz.accounts.utils.Tokenizer.Tokenizer;
+import app.invrz.accounts.utils.Tokenizer.TokenizerObj;
+import app.invrz.accounts.utils.MagicLinkSender;
+import app.invrz.accounts.utils.Otpfier.Otpfier;
+import app.invrz.accounts.utils.Otpfier.OtpfierObj;
 
 import java.util.Optional;
 import java.util.regex.Pattern;
 
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.http.ResponseEntity;
 import org.springframework.security.crypto.bcrypt.BCrypt;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,44 +22,64 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class UserProfileService {
 
-    @Autowired
 
+    @Autowired
     private final UserRepository userRepository;
+    private final Tokenizer tokenizer;
+    private final Otpfier otpfier;
+    private final MagicLinkSender magicLinkSender;
 
     private static final Pattern EMAIL_REGEX = Pattern.compile("^[\\w-\\.]+@([\\w-]+\\.)+[\\w-]{2,4}$");
     private static final Pattern PHONE_REGEX = Pattern.compile("^\\d{10,}$");
 
-    public UserProfileService(UserRepository userRepository) {
+    public UserProfileService(UserRepository userRepository, Tokenizer tokenizer, Otpfier otpfier, MagicLinkSender magicLinkSender) {
         this.userRepository = userRepository;
+        this.tokenizer = tokenizer;
+        this.otpfier = otpfier;
+        this.magicLinkSender = magicLinkSender;
+    }
+
+    /* ----------------------------------------------------------------
+     * 🧩 Centralized user lookup helper
+     * ---------------------------------------------------------------- */
+    private Optional<UserModel> findUserByUsername(String username, UserProfileResponseWrapper wrapper) {
+        if (username == null || username.trim().isEmpty()) {
+            wrapper.response = new UserProfileResponse(
+                    new UserProfileResult(false, null, null, 0, null, null, null, false, false, null, null, false),
+                    "Username is required.");
+            return Optional.empty();
+        }
+
+        Optional<UserModel> userOpt;
+        if (isValidEmail(username)) {
+            userOpt = userRepository.findByEmail(username);
+        } else if (isValidPhone(username)) {
+            userOpt = userRepository.findByPhone(username);
+        } else {
+            wrapper.response = new UserProfileResponse(
+                    new UserProfileResult(false, username, null, 0, null, null, null, false, false, null, null, false),
+                    "Invalid username format.");
+            return Optional.empty();
+        }
+
+        if (userOpt.isEmpty()) {
+            wrapper.response = new UserProfileResponse(
+                    new UserProfileResult(false, username, null, 0, null, null, null, false, false, null, null, false),
+                    "User not found.");
+        }
+
+        return userOpt;
+    }
+
+    private static class UserProfileResponseWrapper {
+        UserProfileResponse response;
     }
 
     public UserProfileResponse getUserProfile(String username) {
         try {
-            if (username == null || username.trim().isEmpty()) {
-                return new UserProfileResponse(
-                        new UserProfileResult(false, null, null, 0, null, null, null, false, false, null, null, false),
-                        "Username is required.");
-            }
-
-            Optional<UserModel> userOpt;
-
-            if (isValidEmail(username)) {
-                userOpt = userRepository.findByEmail(username);
-            } else if (isValidPhone(username)) {
-                userOpt = userRepository.findByPhone(username);
-            } else {
-                return new UserProfileResponse(
-                        new UserProfileResult(false, username, null, 0, null, null, null, false, false, null, null,
-                                false),
-                        "Invalid username.");
-            }
-
-            if (userOpt.isEmpty()) {
-                return new UserProfileResponse(
-                        new UserProfileResult(false, username, null, 0, null, null, null, false, false, null, null,
-                                false),
-                        "User not found.");
-            }
+            UserProfileResponseWrapper wrapper = new UserProfileResponseWrapper();
+            Optional<UserModel> userOpt = findUserByUsername(username, wrapper);
+            if (userOpt.isEmpty()) return wrapper.response;
 
             UserModel user = userOpt.get();
 
@@ -87,31 +111,9 @@ public class UserProfileService {
 
     public UserProfileResponse getVisitorProfile(String username) {
         try {
-            if (username == null || username.trim().isEmpty()) {
-                return new UserProfileResponse(
-                        new UserProfileResult(false, null, null, 0, null, null, null, false, false, null, null, false),
-                        "Username is required.");
-            }
-
-            Optional<UserModel> userOpt;
-
-            if (isValidEmail(username)) {
-                userOpt = userRepository.findByEmail(username);
-            } else if (isValidPhone(username)) {
-                userOpt = userRepository.findByPhone(username);
-            } else {
-                return new UserProfileResponse(
-                        new UserProfileResult(false, username, null, 0, null, null, null, false, false, null, null,
-                                false),
-                        "Invalid username.");
-            }
-
-            if (userOpt.isEmpty()) {
-                return new UserProfileResponse(
-                        new UserProfileResult(false, username, null, 0, null, null, null, false, false, null, null,
-                                false),
-                        "User not found.");
-            }
+            UserProfileResponseWrapper wrapper = new UserProfileResponseWrapper();
+            Optional<UserModel> userOpt = findUserByUsername(username, wrapper);
+            if (userOpt.isEmpty()) return wrapper.response;
 
             UserModel user = userOpt.get();
 
@@ -177,32 +179,15 @@ public class UserProfileService {
 
     @Transactional
     public UserProfileResponse updateUserProfile(UserProfileRequest request) {
+        try{
         String username = request.getUsername();
 
-        if (username == null || username.trim().isEmpty()) {
-            return new UserProfileResponse(
-                    new UserProfileResult(false, username, null, 0, null, null, null, false, false, null, null, false),
-                    "Username is required for profile update.");
-        }
+        UserProfileResponseWrapper wrapper = new UserProfileResponseWrapper();
+            Optional<UserModel> userOpt = findUserByUsername(username, wrapper);
+            if (userOpt.isEmpty()) return wrapper.response;
 
-        Optional<UserModel> userOpt;
-        if (isValidEmail(username)) {
-            userOpt = userRepository.findByEmail(username);
-        } else if (isValidPhone(username)) {
-            userOpt = userRepository.findByPhone(username);
-        } else {
-            return new UserProfileResponse(
-                    new UserProfileResult(false, username, null, 0, null, null, null, false, false, null, null, false),
-                    "Invalid username format. Must be a valid email or phone number.");
-        }
+            UserModel user = userOpt.get();
 
-        if (userOpt.isEmpty()) {
-            return new UserProfileResponse(
-                    new UserProfileResult(false, username, null, 0, null, null, null, false, false, null, null, false),
-                    "User not found.");
-        }
-
-        UserModel user = userOpt.get();
         boolean updated = false;
 
         if (request.getName() != null && !request.getName().equals(user.getName())) {
@@ -245,6 +230,89 @@ public class UserProfileService {
 
         // Rebuild full user profile view (owner’s view)
         return getUserProfile(username);
+        }catch (Exception ex) {
+            return new UserProfileResponse(
+                    new UserProfileResult(false, request.getUsername(), null, 0, null, null, null, false, false, null, null, false),
+                    "Unexpected error while updating user data.");
+        }
+    }
+
+    @Transactional
+    public UserProfileResponse verifyPhoneNumber(UserProfileRequest request) {
+        try{
+            
+        String username = request.getUsername();
+        String newPhone = request.getPhoneNumber();
+
+        UserProfileResponseWrapper wrapper = new UserProfileResponseWrapper();
+        Optional<UserModel> userOpt = findUserByUsername(username, wrapper);
+        if (userOpt.isEmpty()) return wrapper.response;
+
+        if (newPhone == null || !isValidPhone(newPhone)) {
+            return new UserProfileResponse(
+                    new UserProfileResult(false, username, null, 0, null, null, null, false, false, null, null, false),
+                    "Invalid phone number format.");
+        }
+
+        // Ensure phone not already verified by another user
+        Optional<UserModel> existingPhoneUser = userRepository.findByPhone(newPhone);
+        if (existingPhoneUser.isPresent() && existingPhoneUser.get().isPhoneVerified()) {
+            return new UserProfileResponse(
+                    new UserProfileResult(false, username, null, 0, null, null, null, false, false, null, null, false),
+                    "Phone number already registered and verified with another account.");
+        }
+
+        // Get current user
+        UserModel user = userOpt.get();
+        user.setPhone(newPhone);
+        user.setPhoneVerified(false);
+        userRepository.save(user);
+
+        // Generate magic token and OTP
+        TokenizerObj tokenObj = new TokenizerObj(
+                newPhone,
+                "verify_phone|" + user.getEmail(),
+                "ultra_short", // expires quickly
+                System.currentTimeMillis(),
+                user.getVersion()
+        );
+
+        String magicToken = tokenizer.generateToken(tokenObj);
+
+        OtpfierObj otpObj = new OtpfierObj(newPhone, "verify_phone", null);
+        String otp = otpfier.generateOtp(otpObj);
+
+        // Send both via SMS
+        try {
+            String message = String.format("Your verification code is %s. Verify using this link: https://app.invrz.com/verify-phone?token=%s", otp, magicToken);
+            magicLinkSender.sendToPhone(newPhone, magicToken, otp, message);
+        } catch (Exception e) {
+            return new UserProfileResponse(
+                    new UserProfileResult(false, username, null, 0, null, null, null, false, false, null, null, false),
+                    "Failed to send verification SMS.");
+        }
+
+        UserProfileResult result = new UserProfileResult(
+                true,
+                username,
+                user.getName(),
+                user.getAge(),
+                user.getProfilePictureUrl(),
+                user.getPhone(),
+                user.getEmail(),
+                user.isVerified(),
+                user.isPhoneVerified(),
+                null,
+                null,
+                user.isPasswordless()
+        );
+
+        return new UserProfileResponse(result, "Verification OTP and magic link sent to new phone number.");
+        }catch (Exception ex) {
+            return new UserProfileResponse(
+                    new UserProfileResult(false, request.getUsername(), null, 0, null, null, null, false, false, null, null, false),
+                    "Unexpected error while verifying phone number.");
+        }
     }
 
     private boolean isValidEmail(String input) {

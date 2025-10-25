@@ -42,6 +42,7 @@ const Hooks = () => {
             setCreatedAt(data.createdAt);
             setLastLoginAt(data.lastLoginAt);
             setIsPasswordLess(data.passwordless);
+            setIsPhoneVerified(data.phoneVerified);
         } catch (err) {
             console.error("Failed to fetch user settings", err);
         }
@@ -60,11 +61,25 @@ const Hooks = () => {
     const handleAvatarChange = async () => {
         const input = document.createElement('input');
         input.type = 'file';
-        input.accept = 'image/*';
+        input.accept = 'image/*'; // Accept only image files
 
         input.onchange = async (e) => {
             const file = (e.target as HTMLInputElement).files?.[0];
             if (!file) return;
+
+            // Check if file size exceeds limit (e.g., 2MB)
+            const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2MB
+            if (file.size > MAX_FILE_SIZE) {
+                alert("File is too large. Please select an image smaller than 2MB.");
+                return;
+            }
+
+            // Check file type
+            const validImageTypes = ['image/jpeg', 'image/png', 'image/gif'];
+            if (!validImageTypes.includes(file.type)) {
+                alert("Invalid file type. Please select a JPG, PNG, or GIF image.");
+                return;
+            }
 
             const reader = new FileReader();
 
@@ -75,17 +90,17 @@ const Hooks = () => {
                 setAvatarUrl(base64String);
 
                 // Update currData with new profilePictureUrl
-                let updatedData = { ...currData }
+                let updatedData = { ...currData };
                 updatedData.profilePictureUrl = base64String;
-
                 setCurrData(updatedData);
             };
 
             reader.onerror = () => {
                 console.error("Failed to read avatar file.");
+                alert("An error occurred while processing the image.");
             };
 
-            reader.readAsDataURL(file); // This converts to Base64 string
+            reader.readAsDataURL(file); // Convert file to base64
         };
 
         input.click();
@@ -134,6 +149,7 @@ const Hooks = () => {
                 setCreatedAt(data.createdAt);
                 setLastLoginAt(data.lastLoginAt);
                 setIsPasswordLess(data.passwordless);
+                setIsPhoneVerified(data.phoneVerified);
             } else {
                 console.error("Update failed:", data.message || "Unknown error");
                 alert("Update failed: " + (data.message || "Unknown error"));
@@ -171,24 +187,26 @@ const Hooks = () => {
     };
 
     const verifyNewPhoneNumber = async () => {
-        // takes in new phone number and confirms it's not already linked to some other user and sends otp/magic link to it.
         try{
             // Disable submit button to prevent multiple submissions and show loading state
             document.getElementById("phonenumberupdatebutton")!.setAttribute("disabled", "true");
             document.getElementById("phonenumberupdatebutton")!.innerText = "Verifying Phone Number...";
 
             const updatePhoneNumberBody = {
-                email: email,
-                phone: newPhone
+                username: email,
+                phoneNumber: newPhone,
+    
+                name: null,
+                age: null,
+                passwordless: null,
+                profilePictureUrl: null,
+                password: null,
             }
-
-            //Todo. Think about token, do we need to pass on more data, 
-            // or do something like login does, fetch data from user repository in server itself
         
             const token = localStorage.getItem("invrzAccessToken");
 
             const response = await fetch(apiUrl + "/api/userprofile/verify-phone-number", {
-                method: "PUT",
+                method: "POST",
                 headers: {
                     "Content-Type": "application/json",
                     "Authorization": `Bearer ${token}`
@@ -200,9 +218,8 @@ const Hooks = () => {
 
             if (response.ok && data.success) {
                 // Handle successful phone number verification, e.g., redirect to twofascreen with phone number as user
-                const responseJson = await response.json();
-                if(responseJson.phone){
-                    location.replace(`/twofa/${responseJson.phone}`)
+                if(data.phoneNumber){
+                    location.replace(`/twofa/${data.phoneNumber}`)
                 }
             } else {
                 console.error("Update failed:", data.message || "Unknown error");
