@@ -4,10 +4,10 @@ import sls from "./page.sls";
 import "./page.css";
 import Hooks from "./page.hooks";
 
-import checkLocalLanguageCode from "../../../common/checklocallangaugecode";
-import checkUserLoggedIn from "../../../common/checkuserloggedin";
+import checkLocalLanguageCode from "../../common/checklocallangaugecode";
+import checkUserLoggedIn from "../../common/checkuserloggedin";
 
-const Login = () => {
+const SetPassword = () => {
   const hooks = Hooks();
   const [slsdata, setSlsData] = useState<any>(sls);
 
@@ -19,7 +19,7 @@ const Login = () => {
   const handleUserLoggedInStatus = async () => {
     const isLoggedIn = await checkUserLoggedIn();
     if (isLoggedIn) {
-      window.location.href = "/";
+      // window.location.href = "/"; do nothing
     }
   };
 
@@ -41,34 +41,41 @@ const Login = () => {
               <hr className="form-group-seperator border--solid border--thin border--body" />
             </div>
             <div className="form-group col-width-8 col-width-12-sm">
-              <input onChange={(e) => hooks.setUsername(e.target.value)}
-                name="username" autoComplete="username" type="text" placeholder="email address/phone number"
-                className="form-input col-width-15 border--solid border--thin border-body border--smooth padding--tiny" /><br/>
-              <label className="form-label">username</label>
-              <br/><br/>
               <input onChange={(e) => hooks.setPassword(e.target.value)}
-                name="password" autoComplete="password" type="password" placeholder="????????" 
+                name="password" autoComplete="password" type="password" placeholder="password" 
                 className="form-input col-width-15 border--solid border--thin border-body border--smooth padding--tiny" /><br/>
               <label className="form-label">password</label>
+              <br/><br/>
+              <input onChange={(e) => hooks.handleChangeConfPass(e.target.value)}
+                name="confirm-password" autoComplete="confirm-password" type="password" placeholder="confirm-password"
+                className="form-input col-width-15 border--solid border--thin border-body border--smooth padding--tiny" /><br/>
+              <label className="form-label">confirm password</label>
               {
-                hooks.failedAttempts > 2 && (
+                hooks.passwordsMismatch ? (
                   <>
                     <br />
                     <a className="form-label text-align--left text--no-decoration text-url"
-                      href="/forgot-password">forgot password? reset here.
+                      href="/forgot-password">Passwords don't match.
                     </a>
                   </>
+                ) : 
+                (
+                  null
                 )
               }
             </div>
             <div className="form-group col-width-8 col-width-12-sm">
-              <button id="loginformbutton" className="form-input bg-brand text-brand col-width-15 border--solid border--thin border-body border--smooth padding--tiny">
-                login
-              </button>
-              <br/>
-              <a className="form-label text-align--left text--no-decoration text-url"
-               href="/signup">don't have an account? sign up now.
-              </a>
+              {
+                hooks.passwordsMismatch ? (
+                  <button id="loginformbutton" disabled className="form-input bg-brand-dark text-brand col-width-15 border--solid border--thin border-body border--smooth padding--tiny">
+                    update password
+                  </button>
+                ) : (
+                  <button id="loginformbutton" className="form-input bg-brand text-brand col-width-15 border--solid border--thin border-body border--smooth padding--tiny">
+                    update password
+                  </button>
+                )
+              }
             </div>
           </form>
         </div>
@@ -77,4 +84,4 @@ const Login = () => {
   )
 }
 
-export default Login;
+export default SetPassword;

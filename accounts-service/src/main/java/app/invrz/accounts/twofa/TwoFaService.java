@@ -78,7 +78,8 @@ public class TwoFaService {
         OtpfierObj otpData = new OtpfierObj(
                 username,
                 "verify_otp",
-                String.format("%06d", RANDOM.nextInt(1_000_000))
+                String.format("%06d", RANDOM.nextInt(1_000_000)),
+                ""
         );
 
         String otpString = otpfier.generateOtp(otpData);
@@ -184,7 +185,8 @@ public class TwoFaService {
         OtpfierObj otpObj = new OtpfierObj(
             request.getUsername(),
             "verify_otp", // dynamic type
-            request.getOtp()
+            request.getOtp(),
+            request.getUsertype() // using getUsertype instead of referer. please refactor and add a refactor if required
         );
 
         OtpVerificationResult result = otpfier.verifyOtp(otpObj);
@@ -208,11 +210,16 @@ public class TwoFaService {
             userRepository.save(user);
         }
 
+        String type = "";
+        if(request.getUsertype().length() > 0 ){
+            type = request.getUsertype();
+        }
+
         TwoFaResult finalResult = new TwoFaResult(
             true,
             result.getUsername(),
             result.getMessage(),
-            result.getType(),
+            type.length() > 0 ? type : result.getType(),
             result.getToken(),
             result.getExpiresIn()
         );

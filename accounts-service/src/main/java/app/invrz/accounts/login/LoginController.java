@@ -23,4 +23,10 @@ public class LoginController {
         LoginResponse response = loginService.login(request);
         return ResponseEntity.ok(response);
     }
+
+    @PostMapping("/login-passwordless")
+    public ResponseEntity<LoginResponse> passwordlesslogin(@RequestBody LoginRequest request) {
+        LoginResponse response = loginService.passwordlesslogin(request);
+        return ResponseEntity.ok(response);
+    }
 }

@@ -16,6 +16,7 @@ import java.util.regex.Pattern;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.bcrypt.BCrypt;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -28,15 +29,17 @@ public class UserProfileService {
     private final Tokenizer tokenizer;
     private final Otpfier otpfier;
     private final MagicLinkSender magicLinkSender;
+    private final PasswordEncoder passwordEncoder;
 
     private static final Pattern EMAIL_REGEX = Pattern.compile("^[\\w-\\.]+@([\\w-]+\\.)+[\\w-]{2,4}$");
     private static final Pattern PHONE_REGEX = Pattern.compile("^\\d{10,}$");
 
-    public UserProfileService(UserRepository userRepository, Tokenizer tokenizer, Otpfier otpfier, MagicLinkSender magicLinkSender) {
+    public UserProfileService(UserRepository userRepository, Tokenizer tokenizer, Otpfier otpfier, MagicLinkSender magicLinkSender, PasswordEncoder passwordEncoder) {
         this.userRepository = userRepository;
         this.tokenizer = tokenizer;
         this.otpfier = otpfier;
         this.magicLinkSender = magicLinkSender;
+        this.passwordEncoder = passwordEncoder;
     }
 
     /* ----------------------------------------------------------------
@@ -279,7 +282,7 @@ public class UserProfileService {
 
         String magicToken = tokenizer.generateToken(tokenObj);
 
-        OtpfierObj otpObj = new OtpfierObj(newPhone, "verify_phone", null);
+        OtpfierObj otpObj = new OtpfierObj(newPhone, "verify_phone", null, "");
         String otp = otpfier.generateOtp(otpObj);
 
         // Send both via SMS
@@ -314,6 +317,58 @@ public class UserProfileService {
                     "Unexpected error while verifying phone number.");
         }
     }
+
+    @Transactional
+    public UserProfileResponse setNewPassword(UserProfileRequest request) {
+        try {
+            String username = request.getUsername();
+            String newPassword = request.getPassword();
+
+            UserProfileResponseWrapper wrapper = new UserProfileResponseWrapper();
+            Optional<UserModel> userOpt = findUserByUsername(username, wrapper);
+            if (userOpt.isEmpty()) return wrapper.response;
+
+            if (newPassword == null || newPassword.trim().length() < 8) {
+                return new UserProfileResponse(
+                        new UserProfileResult(false, username, null, 0, null, null, null, false, false, null, null, false),
+                        "Password must be at least 8 characters long.");
+            }
+
+            UserModel user = userOpt.get();
+
+            // Hash the new password using BCrypt
+            String hashed = passwordEncoder.encode(request.getPassword());
+            user.setPassword(hashed);
+
+            // Increment version -> logout all existing sessions
+            user.setVersion(user.getVersion() + 1);
+
+            userRepository.save(user);
+
+            UserProfileResult result = new UserProfileResult(
+                    true,
+                    username,
+                    user.getName(),
+                    user.getAge(),
+                    user.getProfilePictureUrl(),
+                    user.getPhone(),
+                    user.getEmail(),
+                    user.isVerified(),
+                    user.isPhoneVerified(),
+                    null,
+                    null,
+                    user.isPasswordless()
+            );
+
+            return new UserProfileResponse(result, "Password updated successfully.");
+
+        } catch (Exception ex) {
+            return new UserProfileResponse(
+                    new UserProfileResult(false, request.getUsername(), null, 0, null, null, null, false, false, null, null, false),
+                    "Unexpected error while updating password.");
+        }
+    }
+
 
     private boolean isValidEmail(String input) {
         return EMAIL_REGEX.matcher(input).matches();

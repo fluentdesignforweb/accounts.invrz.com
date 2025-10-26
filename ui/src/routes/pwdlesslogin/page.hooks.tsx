@@ -1,10 +1,11 @@
 import {useState, useEffect} from "react";
+import { useParams } from "react-router-dom";
 const apiUrl = import.meta.env.VITE_URL;
 
 const Hooks = () => {
     const [username, setUsername] = useState("");
-    const [password, setPassword] = useState("");
     const [failedAttempts, setFailedAttempts] = useState(0);
+    const { referer } = useParams<{ referer?: string }>();
 
   const handleSubmit = async (e: { preventDefault: () => void; }) => {
     e.preventDefault();
@@ -15,10 +16,10 @@ const Hooks = () => {
 
         const loginBody = {
             username: username,
-            password: password
+            referer: referer
         }
 
-        const loginRequest = await fetch(apiUrl + "/api/login", {
+        const loginRequest = await fetch(apiUrl + "/api/login-passwordless", {
             method: "POST",
             headers: {
               "Content-Type": "application/json"
@@ -30,10 +31,24 @@ const Hooks = () => {
             // Handle successful login, e.g., redirect, show success message or save token
             const response = await loginRequest.json();
             if(response.email){
-              location.replace(`/twofa/${response.email}`)
+              let redUrl = "";
+              if(referer !== ""){
+                redUrl = `/twofa/${response.email}/${referer}`
+              }
+              else{
+                redUrl = `/twofa/${response.email}`
+              }
+              location.replace(redUrl);
             }
             if(response.phone){
-              location.replace(`/twofa/${response.phone}`)
+              let redUrl = "";
+              if(referer !== ""){
+                redUrl = `/twofa/${response.phone}/${referer}`
+              }
+              else{
+                redUrl = `/twofa/${response.phone}`
+              }
+              location.replace(redUrl);
             }
             console.log("Login successful:", response);
         } else {
@@ -53,13 +68,11 @@ const Hooks = () => {
 
   useEffect(() => {
     setUsername("");
-    setPassword("");
   }, []);
 
   return {
     handleSubmit,
     setUsername,
-    setPassword,
     failedAttempts
   };
 };

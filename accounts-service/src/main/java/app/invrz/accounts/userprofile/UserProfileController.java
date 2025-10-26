@@ -95,4 +95,29 @@ public class UserProfileController {
         
         return unauthorizedResponse(501, updateUserProfileServiceCall.getMessage());
     }
+
+    @PutMapping("/set-new-password")
+    public ResponseEntity<UserProfileResponse> setNewPassword(
+            @AuthenticationPrincipal TokenVerificationResult tokenUser,
+            @RequestBody UserProfileRequest request) {
+
+        if (tokenUser == null) {
+            return unauthorizedResponse(401, "You are not authorized to perform this action. Please login to continue.");
+        }
+
+        if (!tokenUser.getUsername().equals(request.getUsername())) {
+            return unauthorizedResponse(403, "You can only update your own password.");
+        }
+
+        request.setUsername(tokenUser.getUsername());
+
+        UserProfileResponse response = userprofileService.setNewPassword(request);
+
+        if (response.isSuccess()) {
+            return ResponseEntity.ok(response);
+        }
+
+        return unauthorizedResponse(501, response.getMessage());
+    }
+
 }

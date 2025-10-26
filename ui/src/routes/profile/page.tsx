@@ -124,7 +124,7 @@ const Home = () => {
                     <span style={{ marginTop: "-3px" }} className="text-body text-align--right"> {">"}</span>
                   </a>
 
-                  <a href="#"
+                  <a href="/passwordless-login/reset-password"
                     className="form-input bg-body text-brand text--no-decoration text-align--left border--solid border--medium border-gray border--smoother padding--tiny grid-row col-width-15 margin-bottom--tiny">
                     <span className="col-width-14">{slsdata.changePassword}</span>
                     <span style={{ marginTop: "-3px" }} className="text-body text-align--right"> {">"}</span>

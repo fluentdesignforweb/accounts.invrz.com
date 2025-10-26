@@ -71,7 +71,8 @@ public class SignupService {
             OtpfierObj otpData = new OtpfierObj(
                     email,
                     "magic",
-                    String.format("%06d", RANDOM.nextInt(1_000_000))
+                    String.format("%06d", RANDOM.nextInt(1_000_000)),
+                    ""
             );
             String otpString = otpfier.generateOtp(otpData);
 

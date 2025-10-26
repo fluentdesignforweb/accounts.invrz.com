@@ -16,8 +16,20 @@ public class MagicLinkSender {
     }
 
     public void sendToEmail(String email, String token, String otp, String purpose) {
-        String link = "http://localhost:5173/verifytwofa/" + token;
+        String purposereferer = "";
 
+        if (purpose != null && purpose.startsWith("passwordlesslogin")) {
+            // remove the prefix "passwordlesslogin" safely
+            purposereferer = purpose.substring("passwordlesslogin".length());
+        }
+
+        String link;
+        if ("reset-password".equals(purposereferer)) {
+            link = "http://localhost:5173/verifytwofa/" + token + "/reset-password";
+        } else {
+            link = "http://localhost:5173/verifytwofa/" + token;
+        }
+                
         try {
             MimeMessage message = mailSender.createMimeMessage();
             MimeMessageHelper helper = new MimeMessageHelper(message, true, "UTF-8");
@@ -33,8 +45,21 @@ public class MagicLinkSender {
     }
 
     public void sendToPhone(String phone, String token, String otp, String purpose) {
+        String purposereferer = "";
+
+        if (purpose != null && purpose.startsWith("passwordlesslogin")) {
+            // remove the prefix "passwordlesslogin" safely
+            purposereferer = purpose.substring("passwordlesslogin".length());
+        }
+
+        String link;
+        if ("reset-password".equals(purposereferer)) {
+            link = "http://localhost:5173/verifytwofa/" + token + "/reset-password";
+        } else {
+            link = "http://localhost:5173/verifytwofa/" + token;
+        }
+
         // Stub: In the future, plug in Twilio, Nexmo, etc.
-        String link = "https://yourdomain.com/verify-magic-link?token=" + token;
         System.out.println("Sending magic link for purpose '" + purpose + "' to phone: " + phone);
         System.out.println("Link: " + link);
         System.out.println("OTP: " + otp);

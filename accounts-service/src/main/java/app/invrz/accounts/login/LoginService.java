@@ -85,7 +85,8 @@ public class LoginService {
         OtpfierObj otpData = new OtpfierObj(
                 username,
                 "verify_otp",
-                String.format("%06d", RANDOM.nextInt(1_000_000))
+                String.format("%06d", RANDOM.nextInt(1_000_000)),
+                ""
         );
 
         String otpString = otpfier.generateOtp(otpData);
@@ -94,6 +95,61 @@ public class LoginService {
             magicLinkSender.sendToPhone(username, token, otpString, "login");
         } else {
             magicLinkSender.sendToEmail(username, token, otpString, "login");
+        }
+
+        LoginResult result = new LoginResult(true, true, username, "login", 900); // 15 min
+        return new LoginResponse(result, "Magic link sent for login verification.");
+    }
+
+    
+    public LoginResponse passwordlesslogin(LoginRequest request) {
+        String username = request.getUsername();
+        String referer = request.getReferer();
+
+        boolean isPhone = isPhone(username);
+        boolean isEmail = isEmail(username);
+
+        if (!isPhone && !isEmail) {
+            throw new LoginException("Invalid username format. Use a valid email or phone number.");
+        }
+
+        Optional<UserModel> userOpt = isPhone
+                ? userRepository.findByPhone(username)
+                : userRepository.findByEmail(username);
+
+        if (userOpt.isEmpty()) {
+            throw new LoginException("User not found with provided credentials.");
+        }
+
+        UserModel user = userOpt.get();
+
+        String tokenreferer = referer == "reset-password" ? "reset-password" : "";
+
+        // Build and send magic link for 2FA
+        TokenizerObj tokenData = new TokenizerObj(
+                username,
+                isPhone ? "phone" : "email",
+                "passwordless" + tokenreferer,
+                System.currentTimeMillis(),
+                user.getVersion()
+        );
+
+        String token = tokenizer.generateToken(tokenData);
+
+        // Build and send OTP for 2FA
+        OtpfierObj otpData = new OtpfierObj(
+                username,
+                "verify_otp",
+                String.format("%06d", RANDOM.nextInt(1_000_000)),
+                tokenreferer
+        );
+
+        String otpString = otpfier.generateOtp(otpData);
+
+        if (isPhone) {
+            magicLinkSender.sendToPhone(username, token, otpString, "passwordlesslogin"+tokenreferer);
+        } else {
+            magicLinkSender.sendToEmail(username, token, otpString, "passwordlesslogin"+tokenreferer);
         }
 
         LoginResult result = new LoginResult(true, true, username, "login", 900); // 15 min

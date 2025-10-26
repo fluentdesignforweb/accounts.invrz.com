@@ -4,22 +4,26 @@ import sls from "./page.sls";
 import "./page.css";
 import Hooks from "./page.hooks";
 
-import checkLocalLanguageCode from "../../../common/checklocallangaugecode";
-import checkUserLoggedIn from "../../../common/checkuserloggedin";
+import checkLocalLanguageCode from "../../common/checklocallangaugecode";
+import checkUserLoggedIn from "../../common/checkuserloggedin";
+import { useParams } from "react-router-dom";
 
-const Login = () => {
+const PasswordLessLogin = () => {
   const hooks = Hooks();
   const [slsdata, setSlsData] = useState<any>(sls);
+  const { referer } = useParams<{ referer?: string }>();
 
-  const setLocalizedLanguageTextData = () => {
+    const setLocalizedLanguageTextData = () => {
     const languageCode = checkLocalLanguageCode();
     setSlsData(sls.languageCode(languageCode));
   };
 
   const handleUserLoggedInStatus = async () => {
     const isLoggedIn = await checkUserLoggedIn();
-    if (isLoggedIn) {
-      window.location.href = "/";
+    if(referer !== "reset-password"){
+      if (isLoggedIn) {
+        window.location.href = "/";
+      }
     }
   };
 
@@ -45,21 +49,6 @@ const Login = () => {
                 name="username" autoComplete="username" type="text" placeholder="email address/phone number"
                 className="form-input col-width-15 border--solid border--thin border-body border--smooth padding--tiny" /><br/>
               <label className="form-label">username</label>
-              <br/><br/>
-              <input onChange={(e) => hooks.setPassword(e.target.value)}
-                name="password" autoComplete="password" type="password" placeholder="????????" 
-                className="form-input col-width-15 border--solid border--thin border-body border--smooth padding--tiny" /><br/>
-              <label className="form-label">password</label>
-              {
-                hooks.failedAttempts > 2 && (
-                  <>
-                    <br />
-                    <a className="form-label text-align--left text--no-decoration text-url"
-                      href="/forgot-password">forgot password? reset here.
-                    </a>
-                  </>
-                )
-              }
             </div>
             <div className="form-group col-width-8 col-width-12-sm">
               <button id="loginformbutton" className="form-input bg-brand text-brand col-width-15 border--solid border--thin border-body border--smooth padding--tiny">
@@ -77,4 +66,4 @@ const Login = () => {
   )
 }
 
-export default Login;
+export default PasswordLessLogin;
