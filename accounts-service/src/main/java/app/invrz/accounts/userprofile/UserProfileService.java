@@ -8,11 +8,11 @@ import app.invrz.accounts.userprofile.model.UserProfileResult;
 import app.invrz.accounts.utils.Tokenizer.Tokenizer;
 import app.invrz.accounts.utils.Tokenizer.TokenizerObj;
 import app.invrz.accounts.utils.MagicLinkSender;
+import app.invrz.accounts.utils.ValidationUtil;
 import app.invrz.accounts.utils.Otpfier.Otpfier;
 import app.invrz.accounts.utils.Otpfier.OtpfierObj;
 
 import java.util.Optional;
-import java.util.regex.Pattern;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.crypto.bcrypt.BCrypt;
@@ -30,16 +30,15 @@ public class UserProfileService {
     private final Otpfier otpfier;
     private final MagicLinkSender magicLinkSender;
     private final PasswordEncoder passwordEncoder;
+    private final ValidationUtil validationUtil;
 
-    private static final Pattern EMAIL_REGEX = Pattern.compile("^[\\w-\\.]+@([\\w-]+\\.)+[\\w-]{2,4}$");
-    private static final Pattern PHONE_REGEX = Pattern.compile("^\\d{10,}$");
-
-    public UserProfileService(UserRepository userRepository, Tokenizer tokenizer, Otpfier otpfier, MagicLinkSender magicLinkSender, PasswordEncoder passwordEncoder) {
+    public UserProfileService(UserRepository userRepository, Tokenizer tokenizer, Otpfier otpfier, MagicLinkSender magicLinkSender, PasswordEncoder passwordEncoder, ValidationUtil validationUtil) {
         this.userRepository = userRepository;
         this.tokenizer = tokenizer;
         this.otpfier = otpfier;
         this.magicLinkSender = magicLinkSender;
         this.passwordEncoder = passwordEncoder;
+        this.validationUtil = validationUtil;
     }
 
     /* ----------------------------------------------------------------
@@ -54,9 +53,9 @@ public class UserProfileService {
         }
 
         Optional<UserModel> userOpt;
-        if (isValidEmail(username)) {
+        if (validationUtil.isValidEmail(username)) {
             userOpt = userRepository.findByEmail(username);
-        } else if (isValidPhone(username)) {
+        } else if (validationUtil.isValidPhone(username)) {
             userOpt = userRepository.findByPhone(username);
         } else {
             wrapper.response = new UserProfileResponse(
@@ -251,7 +250,7 @@ public class UserProfileService {
         Optional<UserModel> userOpt = findUserByUsername(username, wrapper);
         if (userOpt.isEmpty()) return wrapper.response;
 
-        if (newPhone == null || !isValidPhone(newPhone)) {
+        if (newPhone == null || !validationUtil.isValidPhone(newPhone)) {
             return new UserProfileResponse(
                     new UserProfileResult(false, username, null, 0, null, null, null, false, false, null, null, false),
                     "Invalid phone number format.");
@@ -367,14 +366,5 @@ public class UserProfileService {
                     new UserProfileResult(false, request.getUsername(), null, 0, null, null, null, false, false, null, null, false),
                     "Unexpected error while updating password.");
         }
-    }
-
-
-    private boolean isValidEmail(String input) {
-        return EMAIL_REGEX.matcher(input).matches();
-    }
-
-    private boolean isValidPhone(String input) {
-        return PHONE_REGEX.matcher(input).matches();
     }
 }

@@ -27,6 +27,8 @@ public class UserModel {
     private String profilePictureUrl;
     private boolean isPasswordless;
     private int usertype;
+
+    @Version
     private int version;
 
     private boolean verified;

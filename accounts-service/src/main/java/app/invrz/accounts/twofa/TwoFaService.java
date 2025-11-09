@@ -6,6 +6,7 @@ import app.invrz.accounts.twofa.contracts.TwoFaRequest;
 import app.invrz.accounts.twofa.contracts.TwoFaResponse;
 import app.invrz.accounts.twofa.model.TwoFaResult;
 import app.invrz.accounts.utils.MagicLinkSender;
+import app.invrz.accounts.utils.ValidationUtil;
 import app.invrz.accounts.utils.Otpfier.OtpVerificationResult;
 import app.invrz.accounts.utils.Otpfier.Otpfier;
 import app.invrz.accounts.utils.Otpfier.OtpfierObj;
@@ -21,7 +22,6 @@ import com.auth0.jwt.exceptions.JWTVerificationException;
 import java.security.SecureRandom;
 import java.util.Optional;
 import java.util.Random;
-import java.util.regex.Pattern;
 
 @Service
 public class TwoFaService {
@@ -34,14 +34,13 @@ public class TwoFaService {
     private final UserRepository userRepository;
     private final MagicLinkSender magicLinkSender;
     private final Tokenizer tokenizer;
+    private final ValidationUtil validationUtil;
 
-    private static final Pattern EMAIL_REGEX = Pattern.compile("^[\\w-\\.]+@([\\w-]+\\.)+[\\w-]{2,4}$");
-    private static final Pattern PHONE_REGEX = Pattern.compile("^\\d{10,}$");
-
-    public TwoFaService(UserRepository userRepository, MagicLinkSender magicLinkSender, Tokenizer tokenizer) {
+    public TwoFaService(UserRepository userRepository, MagicLinkSender magicLinkSender, Tokenizer tokenizer, ValidationUtil validationUtil) {
         this.userRepository = userRepository;
         this.magicLinkSender = magicLinkSender;
         this.tokenizer = tokenizer;
+        this.validationUtil = validationUtil;
     }
 
     public TwoFaResponse sendMagicLink(TwoFaRequest request) {
@@ -57,10 +56,10 @@ public class TwoFaService {
             return buildResponse(false, username, "Username (email or phone) is required.");
         }
 
-        if (isValidEmail(username)) {
+        if (validationUtil.isValidEmail(username)) {
             userOpt = userRepository.findByEmail(username);
             medium = "email";
-        } else if (isValidPhone(username)) {
+        } else if (validationUtil.isValidPhone(username)) {
             userOpt = userRepository.findByPhone(username);
             medium = "phone";
         } else {
@@ -175,8 +174,8 @@ public class TwoFaService {
             return buildResponse(false, null, "Username and OTP are required.");
         }
 
-        boolean isPhone = isValidPhone(request.getUsername());
-        boolean isEmail = isValidEmail(request.getUsername());
+        boolean isPhone = validationUtil.isValidPhone(request.getUsername());
+        boolean isEmail = validationUtil.isValidEmail(request.getUsername());
 
         if (!isPhone && !isEmail) {
             return buildResponse(false, request.getUsername(), "Invalid username format.");
@@ -236,9 +235,9 @@ public class TwoFaService {
             }
 
             Optional<UserModel> userOpt;
-            if (isValidEmail(username)) {
+            if (validationUtil.isValidEmail(username)) {
                 userOpt = userRepository.findByEmail(username);
-            } else if (isValidPhone(username)) {
+            } else if (validationUtil.isValidPhone(username)) {
                 userOpt = userRepository.findByPhone(username);
             } else {
                 return buildResponse(false, null, "Invalid username format. Must be a valid email or phone number.");
@@ -261,13 +260,5 @@ public class TwoFaService {
     private TwoFaResponse buildResponse(boolean success, String username, String message) {
         TwoFaResult result = new TwoFaResult(success, username, message, null, null, 0);
         return new TwoFaResponse(result, message);
-    }
-
-    private boolean isValidEmail(String input) {
-        return EMAIL_REGEX.matcher(input).matches();
-    }
-
-    private boolean isValidPhone(String input) {
-        return PHONE_REGEX.matcher(input).matches();
     }
 }

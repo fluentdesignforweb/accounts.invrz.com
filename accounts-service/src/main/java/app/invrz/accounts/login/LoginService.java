@@ -6,6 +6,7 @@ import app.invrz.accounts.login.model.LoginResult;
 import app.invrz.accounts.model.UserModel;
 import app.invrz.accounts.repository.UserRepository;
 import app.invrz.accounts.utils.MagicLinkSender;
+import app.invrz.accounts.utils.ValidationUtil;
 import app.invrz.accounts.utils.Otpfier.Otpfier;
 import app.invrz.accounts.utils.Otpfier.OtpfierObj;
 import app.invrz.accounts.utils.Tokenizer.Tokenizer;
@@ -17,7 +18,6 @@ import org.springframework.stereotype.Service;
 import java.security.SecureRandom;
 import java.util.Optional;
 import java.util.Random;
-import java.util.regex.Pattern;
 
 @Service
 public class LoginService {
@@ -29,24 +29,23 @@ public class LoginService {
     private final Otpfier otpfier;
     private final MagicLinkSender magicLinkSender;
     private final PasswordEncoder passwordEncoder;
+    private final ValidationUtil validationUtil;
 
-    private static final Pattern PHONE_PATTERN = Pattern.compile("\\d{10,}");
-    private static final Pattern EMAIL_PATTERN = Pattern.compile("^[\\w-\\.]+@([\\w-]+\\.)+[\\w-]{2,4}$");
-
-    public LoginService(UserRepository userRepository, Tokenizer tokenizer, Otpfier otpfier, MagicLinkSender magicLinkSender, PasswordEncoder passwordEncoder) {
+    public LoginService(UserRepository userRepository, Tokenizer tokenizer, Otpfier otpfier, MagicLinkSender magicLinkSender, PasswordEncoder passwordEncoder, ValidationUtil validationUtil) {
         this.userRepository = userRepository;
         this.tokenizer = tokenizer;
         this.otpfier = otpfier;
         this.magicLinkSender = magicLinkSender;
         this.passwordEncoder = passwordEncoder;
+        this.validationUtil = validationUtil;
     }
 
     public LoginResponse login(LoginRequest request) {
         String username = request.getUsername();
         String password = request.getPassword();
 
-        boolean isPhone = isPhone(username);
-        boolean isEmail = isEmail(username);
+        boolean isPhone = validationUtil.isValidPhone(username);
+        boolean isEmail = validationUtil.isValidEmail(username);
 
         if (!isPhone && !isEmail) {
             throw new LoginException("Invalid username format. Use a valid email or phone number.");
@@ -106,8 +105,8 @@ public class LoginService {
         String username = request.getUsername();
         String referer = request.getReferer();
 
-        boolean isPhone = isPhone(username);
-        boolean isEmail = isEmail(username);
+        boolean isPhone = validationUtil.isValidPhone(username);
+        boolean isEmail = validationUtil.isValidEmail(username);
 
         if (!isPhone && !isEmail) {
             throw new LoginException("Invalid username format. Use a valid email or phone number.");
@@ -154,13 +153,5 @@ public class LoginService {
 
         LoginResult result = new LoginResult(true, true, username, "login", 900); // 15 min
         return new LoginResponse(result, "Magic link sent for login verification.");
-    }
-
-    private boolean isPhone(String input) {
-        return PHONE_PATTERN.matcher(input).matches();
-    }
-
-    private boolean isEmail(String input) {
-        return EMAIL_PATTERN.matcher(input).matches();
     }
 }

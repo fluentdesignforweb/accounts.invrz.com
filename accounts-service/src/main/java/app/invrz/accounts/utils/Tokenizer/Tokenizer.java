@@ -7,13 +7,13 @@ import com.auth0.jwt.interfaces.JWTVerifier;
 
 import app.invrz.accounts.model.UserModel;
 import app.invrz.accounts.repository.UserRepository;
+import app.invrz.accounts.utils.ValidationUtil;
 
 import com.auth0.jwt.exceptions.JWTVerificationException;
 
 import java.util.Date;
 import java.util.Map;
 import java.util.Optional;
-import java.util.regex.Pattern;
 
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
@@ -23,14 +23,13 @@ public class Tokenizer {
 
     private final String secretKey;
     private final UserRepository userRepository;
+    private final ValidationUtil validationUtil;
 
-    public Tokenizer(@Value("${app.jwt.secret}") String secretKey, UserRepository userRepository) {
+    public Tokenizer(@Value("${app.jwt.secret}") String secretKey, UserRepository userRepository, ValidationUtil validationUtil) {
         this.secretKey = secretKey;
         this.userRepository = userRepository;
+        this.validationUtil = validationUtil;
     }
-
-    private static final Pattern PHONE_PATTERN = Pattern.compile("\\d{10,}");
-    private static final Pattern EMAIL_PATTERN = Pattern.compile("^[\\w-\\.]+@([\\w-]+\\.)+[\\w-]{2,4}$");
 
     // token types and their lifetimes (seconds)
     private final Map<String, Integer> tokentypemap = Map.of(
@@ -85,9 +84,8 @@ public class Tokenizer {
             String usertype = jwt.getClaim("usertype").asString();
             int version = jwt.getClaim("version").asInt();
 
-
-            boolean isPhone = isPhone(username);
-            boolean isEmail = isEmail(username);
+            boolean isPhone = validationUtil.isValidPhone(username);
+            boolean isEmail = validationUtil.isValidEmail(username);
 
             if (!isPhone && !isEmail) {
                 return new TokenVerificationResult(false, null, null, null, 0, "Not a valid token", null);
@@ -142,9 +140,8 @@ public class Tokenizer {
             String usertype = jwt.getClaim("usertype").asString();
             int version = jwt.getClaim("version").asInt();
 
-
-            boolean isPhone = isPhone(username);
-            boolean isEmail = isEmail(username);
+            boolean isPhone = validationUtil.isValidPhone(username);
+            boolean isEmail = validationUtil.isValidEmail(username);
 
             if (!isPhone && !isEmail) {
                 return new TokenVerificationResult(false, null, null, null, 0, "Not a valid token", null);
@@ -187,13 +184,5 @@ public class Tokenizer {
         } catch (JWTVerificationException ex) {
             return new TokenVerificationResult(false, null, null, null, 0, "Invalid or expired auth token", null);
         }
-    }
-
-    private boolean isPhone(String input) {
-        return PHONE_PATTERN.matcher(input).matches();
-    }
-
-    private boolean isEmail(String input) {
-        return EMAIL_PATTERN.matcher(input).matches();
     }
 }

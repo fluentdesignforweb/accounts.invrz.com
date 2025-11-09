@@ -2,6 +2,7 @@ package app.invrz.accounts.utils.Otpfier;
 
 import app.invrz.accounts.model.UserModel;
 import app.invrz.accounts.repository.UserRepository;
+import app.invrz.accounts.utils.ValidationUtil;
 import app.invrz.accounts.utils.Tokenizer.Tokenizer;
 import app.invrz.accounts.utils.Tokenizer.TokenizerObj;
 
@@ -11,7 +12,6 @@ import org.springframework.stereotype.Component;
 import java.security.SecureRandom;
 import java.time.Duration;
 import java.util.Optional;
-import java.util.regex.Pattern;
 
 @Component
 public class Otpfier {
@@ -19,17 +19,16 @@ public class Otpfier {
     private final Tokenizer tokenizer;
     private final StringRedisTemplate redisTemplate;
     private final UserRepository userRepository;
+    private final ValidationUtil validationUtil;
 
     private static final String OTP_KEY_PREFIX = "OTP:";
     private static final Duration OTP_TTL = Duration.ofMinutes(5);
 
-    private static final Pattern PHONE_PATTERN = Pattern.compile("\\d{10,}");
-    private static final Pattern EMAIL_PATTERN = Pattern.compile("^[\\w-\\.]+@([\\w-]+\\.)+[\\w-]{2,4}$");
-
-    public Otpfier(Tokenizer tokenizer, StringRedisTemplate redisTemplate, UserRepository userRepository) {
+    public Otpfier(Tokenizer tokenizer, StringRedisTemplate redisTemplate, UserRepository userRepository, ValidationUtil validationUtil) {
         this.tokenizer = tokenizer;
         this.redisTemplate = redisTemplate;
         this.userRepository = userRepository;
+        this.validationUtil = validationUtil;
     }
 
     // Generate and store OTP in Redis, return OtpfierObj with the OTP
@@ -56,8 +55,8 @@ public class Otpfier {
         }        
 
 
-        boolean isPhone = isPhone(otpRequest.getUsername());
-        boolean isEmail = isEmail(otpRequest.getUsername());
+        boolean isPhone = validationUtil.isValidPhone(otpRequest.getUsername());
+        boolean isEmail = validationUtil.isValidEmail(otpRequest.getUsername());
 
         if (!isPhone && !isEmail) {
             return new OtpVerificationResult(false, null, null, null, 0, "Not a valid OTP");
@@ -92,13 +91,5 @@ public class Otpfier {
         SecureRandom random = new SecureRandom();
         int otp = 100000 + random.nextInt(900000); // 6-digit
         return String.valueOf(otp);
-    }
-
-    private boolean isPhone(String input) {
-        return PHONE_PATTERN.matcher(input).matches();
-    }
-
-    private boolean isEmail(String input) {
-        return EMAIL_PATTERN.matcher(input).matches();
     }
 }
