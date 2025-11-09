@@ -9,13 +9,15 @@ import app.invrz.accounts.utils.MagicLinkSender;
 import app.invrz.accounts.utils.ValidationUtil;
 import app.invrz.accounts.utils.Otpfier.Otpfier;
 import app.invrz.accounts.utils.Otpfier.OtpfierObj;
+import app.invrz.accounts.utils.Tokenizer.TokenType;
 import app.invrz.accounts.utils.Tokenizer.Tokenizer;
 import app.invrz.accounts.utils.Tokenizer.TokenizerObj;
-
+import app.invrz.accounts.config.TokenConfig;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import java.security.SecureRandom;
+import java.time.Duration;
 import java.util.Optional;
 import java.util.Random;
 
@@ -73,7 +75,7 @@ public class LoginService {
         TokenizerObj tokenData = new TokenizerObj(
                 username,
                 isPhone ? "phone" : "email",
-                "magic",
+                TokenType.MAGIC_LINK.toString(),
                 System.currentTimeMillis(),
                 user.getVersion()
         );
@@ -96,7 +98,8 @@ public class LoginService {
             magicLinkSender.sendToEmail(username, token, otpString, "login");
         }
 
-        LoginResult result = new LoginResult(true, true, username, "login", 900); // 15 min
+        Duration ttl = TokenConfig.getTtl(TokenType.AUTH_SHORT);
+        LoginResult result = new LoginResult(true, true, username, "login", (int)ttl.toSeconds());
         return new LoginResponse(result, "Magic link sent for login verification.");
     }
 
@@ -128,7 +131,7 @@ public class LoginService {
         TokenizerObj tokenData = new TokenizerObj(
                 username,
                 isPhone ? "phone" : "email",
-                "passwordless" + tokenreferer,
+                TokenType.PASSWORDLESS.toString() + tokenreferer,
                 System.currentTimeMillis(),
                 user.getVersion()
         );
@@ -151,7 +154,8 @@ public class LoginService {
             magicLinkSender.sendToEmail(username, token, otpString, "passwordlesslogin"+tokenreferer);
         }
 
-        LoginResult result = new LoginResult(true, true, username, "login", 900); // 15 min
+        Duration ttl = TokenConfig.getTtl(TokenType.PASSWORDLESS);
+        LoginResult result = new LoginResult(true, true, username, "login", (int)ttl.toSeconds());
         return new LoginResponse(result, "Magic link sent for login verification.");
     }
 }
