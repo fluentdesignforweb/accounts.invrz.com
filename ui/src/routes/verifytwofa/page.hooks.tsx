@@ -26,7 +26,7 @@ const Hooks = (sls: any) => {
           setStatus("success");
 
           setTimeout(() => {
-            navigate(`/${referer || "app"}`);
+            navigate(`/profile/${referer || "app"}`);
           }, 1500);
         } else {
           throw new Error(data.message);

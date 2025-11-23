@@ -85,7 +85,7 @@ public class LoginService {
         // Build and send OTP for 2FA
         OtpfierObj otpData = new OtpfierObj(
                 username,
-                "verify_otp",
+                TokenType.VERIFY_OTP.toString(),
                 String.format("%06d", RANDOM.nextInt(1_000_000)),
                 ""
         );
@@ -108,6 +108,7 @@ public class LoginService {
         String username = request.getUsername();
         String referer = request.getReferer();
 
+
         boolean isPhone = validationUtil.isValidPhone(username);
         boolean isEmail = validationUtil.isValidEmail(username);
 
@@ -125,13 +126,16 @@ public class LoginService {
 
         UserModel user = userOpt.get();
 
-        String tokenreferer = referer == "reset-password" ? "reset-password" : "";
+        String tokenreferer = "";
+        if(referer != null){
+            tokenreferer = referer;
+        }
 
         // Build and send magic link for 2FA
         TokenizerObj tokenData = new TokenizerObj(
                 username,
                 isPhone ? "phone" : "email",
-                TokenType.PASSWORDLESS.toString() + tokenreferer,
+                TokenType.PASSWORDLESS.toString(),
                 System.currentTimeMillis(),
                 user.getVersion()
         );
@@ -141,7 +145,7 @@ public class LoginService {
         // Build and send OTP for 2FA
         OtpfierObj otpData = new OtpfierObj(
                 username,
-                "verify_otp",
+                TokenType.VERIFY_OTP.toString(),
                 String.format("%06d", RANDOM.nextInt(1_000_000)),
                 tokenreferer
         );
@@ -155,6 +159,7 @@ public class LoginService {
         }
 
         Duration ttl = TokenConfig.getTtl(TokenType.PASSWORDLESS);
+        
         LoginResult result = new LoginResult(true, true, username, "login", (int)ttl.toSeconds());
         return new LoginResponse(result, "Magic link sent for login verification.");
     }

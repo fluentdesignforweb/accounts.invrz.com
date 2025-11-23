@@ -20,7 +20,7 @@ const PasswordLessLogin = () => {
 
   const handleUserLoggedInStatus = async () => {
     const isLoggedIn = await checkUserLoggedIn();
-    if(referer !== "reset-password"){
+    if(referer !== "reset-password" && referer !== "setpassword"){
       if (isLoggedIn) {
         window.location.href = "/";
       }

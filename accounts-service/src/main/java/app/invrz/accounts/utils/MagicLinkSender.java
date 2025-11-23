@@ -24,7 +24,9 @@ public class MagicLinkSender {
         }
 
         String link;
-        if ("reset-password".equals(purposereferer)) {
+        if ("setpassword".equals(purposereferer)) {
+            link = "http://localhost:5173/verifytwofa/" + token + "/setpassword";
+        } else if("reset-password".equals(purposereferer)) {
             link = "http://localhost:5173/verifytwofa/" + token + "/reset-password";
         } else {
             link = "http://localhost:5173/verifytwofa/" + token;

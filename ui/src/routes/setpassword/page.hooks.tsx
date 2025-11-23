@@ -45,6 +45,9 @@ const Hooks = () => {
         if (newPasswordRequest.ok) {
             // Handle successful login, e.g., redirect, show success message or save token
             const response = await newPasswordRequest.json();
+            // Delete tokens and user info from localStorage
+            localStorage.removeItem("invrzAccessToken");
+
             if(response.email){
               location.replace(`/login`)
             }

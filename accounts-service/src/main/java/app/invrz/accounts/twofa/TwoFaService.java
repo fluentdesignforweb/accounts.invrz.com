@@ -13,6 +13,7 @@ import app.invrz.accounts.utils.Otpfier.OtpfierObj;
 import app.invrz.accounts.utils.Tokenizer.TokenVerificationResult;
 import app.invrz.accounts.utils.Tokenizer.Tokenizer;
 import app.invrz.accounts.utils.Tokenizer.TokenizerObj;
+import app.invrz.accounts.utils.Tokenizer.TokenType;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
@@ -76,7 +77,7 @@ public class TwoFaService {
 
         OtpfierObj otpData = new OtpfierObj(
                 username,
-                "verify_otp",
+                TokenType.VERIFY_OTP.toString(),
                 String.format("%06d", RANDOM.nextInt(1_000_000)),
                 ""
         );
@@ -104,6 +105,7 @@ public class TwoFaService {
         }
 
         try {
+            System.out.println("token " + token);
             TokenVerificationResult tv = tokenizer.verifyMagicToken(token);
             if (!tv.isSuccess()) {
                 return buildResponse(false, null, tv.getMessage());
@@ -183,7 +185,7 @@ public class TwoFaService {
 
         OtpfierObj otpObj = new OtpfierObj(
             request.getUsername(),
-            "verify_otp", // dynamic type
+            TokenType.VERIFY_OTP.toString(), // dynamic type
             request.getOtp(),
             request.getUsertype() // using getUsertype instead of referer. please refactor and add a refactor if required
         );

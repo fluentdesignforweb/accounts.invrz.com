@@ -11,6 +11,7 @@ import app.invrz.accounts.utils.MagicLinkSender;
 import app.invrz.accounts.utils.ValidationUtil;
 import app.invrz.accounts.utils.Otpfier.Otpfier;
 import app.invrz.accounts.utils.Otpfier.OtpfierObj;
+import app.invrz.accounts.utils.Tokenizer.TokenType;
 
 import java.util.Optional;
 
@@ -273,16 +274,15 @@ public class UserProfileService {
         // Generate magic token and OTP
         TokenizerObj tokenObj = new TokenizerObj(
                 newPhone,
-                "verify_phone|" + user.getEmail(),
-                "ultra_short", // expires quickly
+                TokenType.VERIFY_PHONE.toString() + "|" + user.getEmail(),
+                TokenType.ULTRA_SHORT.toString(), // expires quickly
                 System.currentTimeMillis(),
                 user.getVersion()
         );
 
-        String magicToken = tokenizer.generateToken(tokenObj);
-
-        OtpfierObj otpObj = new OtpfierObj(newPhone, "verify_phone", null, "");
+        OtpfierObj otpObj = new OtpfierObj(newPhone, TokenType.VERIFY_PHONE.toString(), null, "");
         String otp = otpfier.generateOtp(otpObj);
+        String magicToken = tokenizer.generateToken(tokenObj);
 
         // Send both via SMS
         try {
