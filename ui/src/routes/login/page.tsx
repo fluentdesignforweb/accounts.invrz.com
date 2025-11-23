@@ -51,7 +51,7 @@ const Login = () => {
                 className="form-input col-width-15 border--solid border--thin border-body border--smooth padding--tiny" /><br/>
               <label className="form-label">password</label>
               {
-                hooks.failedAttempts > 2 && (
+                hooks.failedAttempts > 3 && (
                   <>
                     <br />
                     <a className="form-label text-align--left text--no-decoration text-url"
