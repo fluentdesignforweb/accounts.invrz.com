@@ -8,8 +8,9 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-import app.invrz.accounts.utils.Tokenizer.TokenVerificationResult;
-import app.invrz.accounts.utils.Tokenizer.Tokenizer;
+import com.auth0.jwt.interfaces.DecodedJWT;
+
+import app.invrz.accounts.utils.TokenService;
 import io.micrometer.common.lang.NonNull;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -19,10 +20,10 @@ import jakarta.servlet.http.HttpServletResponse;
 @Component
 public class JwtAuthFilter extends OncePerRequestFilter {
 
-    private final Tokenizer tokenizer;
+    private final TokenService tokenService;
 
-    public JwtAuthFilter(Tokenizer tokenizer) {
-        this.tokenizer = tokenizer;
+    public JwtAuthFilter(TokenService tokenService) {
+        this.tokenService = tokenService;
     }
 
     @Override
@@ -31,10 +32,9 @@ public class JwtAuthFilter extends OncePerRequestFilter {
 
         String authHeader = request.getHeader("Authorization");
         if (authHeader != null) {
-            TokenVerificationResult result = tokenizer.verifyAuthToken(authHeader);
+            DecodedJWT result = tokenService.verifyAccessToken(authHeader);
             
-            if (result.isSuccess()) {
-                // System.out.println("token data - " + result.getToken() + ", " + result.getUsername()); // Working as expected
+            if (result != null) {
                 UsernamePasswordAuthenticationToken authentication =
                         new UsernamePasswordAuthenticationToken(
                                 result, null, List.of()); // You can add roles here

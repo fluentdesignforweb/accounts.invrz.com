@@ -2,122 +2,166 @@ package app.invrz.accounts.userprofile;
 
 import app.invrz.accounts.userprofile.contracts.UserProfileRequest;
 import app.invrz.accounts.userprofile.contracts.UserProfileResponse;
-import app.invrz.accounts.userprofile.model.UserProfileResult;
-import app.invrz.accounts.utils.Tokenizer.TokenVerificationResult;
+import app.invrz.accounts.userprofile.contracts.UserProfileResult;
+import app.invrz.accounts.utils.TokenService;
+
+import java.util.UUID;
 
 import org.springframework.http.ResponseEntity;
-import org.springframework.security.core.annotation.AuthenticationPrincipal;
 import org.springframework.web.bind.annotation.*;
+
+import com.auth0.jwt.interfaces.DecodedJWT;
 
 @RestController
 @RequestMapping("/api/userprofile")
 public class UserProfileController {
 
     private final UserProfileService userprofileService;
+    private final TokenService tokenService;
 
-    public UserProfileController(UserProfileService userprofileService) {
+    public UserProfileController(UserProfileService userprofileService, TokenService tokenService) {
         this.userprofileService = userprofileService;
+        this.tokenService = tokenService;
     }
 
-    private ResponseEntity<UserProfileResponse> unauthorizedResponse(int statusCode, String message) {
-        UserProfileResult result = new UserProfileResult(false, null, null, 0, null, null, null, false, false, null,
-                null, false);
-        return ResponseEntity.status(statusCode).body(new UserProfileResponse(result, message));
+    /* ----------------------------------------------------------------
+     * 🔐 Auth Context
+     * ---------------------------------------------------------------- */
+    private static class AuthContext {
+        UUID userId;
+        String username;
+
+        AuthContext(UUID userId, String username) {
+            this.userId = userId;
+            this.username = username;
+        }
     }
 
+    private AuthContext extractAuth(String authHeader) {
+        if (authHeader == null || !authHeader.startsWith("Bearer ")) {
+            return null;
+        }
+
+        try {
+            String token = authHeader.substring(7);
+            DecodedJWT decoded = tokenService.verifyAccessToken(token);
+
+            return new AuthContext(
+                UUID.fromString(decoded.getSubject()),
+                decoded.getClaim("username").asString()
+            );
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    private ResponseEntity<UserProfileResponse> unauthorized(int status, String message) {
+        UserProfileResult result = new UserProfileResult(null, null, 0, null, null, null, false, false);
+        return ResponseEntity.status(status).body(new UserProfileResponse(false, message, result));
+    }
+
+    /* ----------------------------------------------------------------
+     * 👤 View Profile
+     * ---------------------------------------------------------------- */
     @GetMapping("/profile")
     public ResponseEntity<UserProfileResponse> getProfile(
-            @AuthenticationPrincipal TokenVerificationResult tokenUser,
-            @RequestParam("username") String username) {
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
+            @RequestParam String username) {
 
-        if (tokenUser == null) {
-            // return unauthorizedResponse(401, "You are not authorized to perform this
-            // action. Please login to continue.");
+        AuthContext auth = extractAuth(authHeader);
+
+        // Not logged in → limited view
+        if (auth == null) {
             return ResponseEntity.ok(userprofileService.getLimitedProfile(username));
         }
 
-        // If viewing someone else's profile → show visitor view
-        if (!tokenUser.getUsername().equals(username)) {
+        // Logged in but viewing someone else
+        if (!auth.username.equals(username)) {
             return ResponseEntity.ok(userprofileService.getVisitorProfile(username));
         }
 
-        // If viewing own profile → show full user view
-        return ResponseEntity.ok(userprofileService.getUserProfile(tokenUser.getUsername()));
+        // Own profile
+        return ResponseEntity.ok(userprofileService.getUserProfile(auth.username));
     }
 
+    /* ----------------------------------------------------------------
+     * 📱 Verify Phone Number
+     * ---------------------------------------------------------------- */
     @PostMapping("/verify-phone-number")
     public ResponseEntity<UserProfileResponse> verifyPhoneNumber(
-            @AuthenticationPrincipal TokenVerificationResult tokenUser,
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
             @RequestBody UserProfileRequest request) {
 
-        if (tokenUser == null) {
-            return unauthorizedResponse(401,
-                    "You are not authorized to perform this action. Please login to continue.");
+        AuthContext auth = extractAuth(authHeader);
+
+        if (auth == null) {
+            return unauthorized(401, "Unauthorized");
         }
 
-        if (!tokenUser.getUsername().equals(request.getUsername())) {
-            return unauthorizedResponse(403, "You can only update your own profile information.");
+        if (!auth.username.equals(request.getUsername())) {
+            return unauthorized(403, "You can only update your own profile.");
         }
 
-        request.setUsername(tokenUser.getUsername());
+        request.setUserId(auth.userId);
 
-        UserProfileResponse verifyPhoneNumberServiceCall = userprofileService.verifyPhoneNumber(request);
-
-        if(verifyPhoneNumberServiceCall.isSuccess()){
-            return ResponseEntity.ok(verifyPhoneNumberServiceCall);
-        }
-        
-        return unauthorizedResponse(501, verifyPhoneNumberServiceCall.getMessage());
+        return ResponseEntity.ok(userprofileService.verifyPhoneNumber(request));
     }
 
+    /* ----------------------------------------------------------------
+     * ✏️ Update Profile
+     * ---------------------------------------------------------------- */
     @PutMapping("/update-profile")
     public ResponseEntity<UserProfileResponse> updateProfile(
-            @AuthenticationPrincipal TokenVerificationResult tokenUser,
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
             @RequestBody UserProfileRequest request) {
 
-        if (tokenUser == null) {
-            return unauthorizedResponse(401,
-                    "You are not authorized to perform this action. Please login to continue.");
+        AuthContext auth = extractAuth(authHeader);
+
+        if (auth == null) {
+            return unauthorized(401, "Unauthorized");
         }
 
-        if (!tokenUser.getUsername().equals(request.getUsername())) {
-            return unauthorizedResponse(403, "You can only update your own profile information.");
+        if (!auth.username.equals(request.getUsername())) {
+            return unauthorized(403, "You can only update your own profile.");
         }
 
-        // Ensure the username in the token matches the username in the request
-        request.setUsername(tokenUser.getUsername());
+        request.setUserId(auth.userId);
 
-        UserProfileResponse updateUserProfileServiceCall = userprofileService.updateUserProfile(request);
+        UserProfileResponse response = userprofileService.updateUserProfile(request);
 
-        if(updateUserProfileServiceCall.isSuccess()){
-            return ResponseEntity.ok(updateUserProfileServiceCall);
+        if (!response.isSuccess()) {
+            return unauthorized(400, response.getMessage());
         }
-        
-        return unauthorizedResponse(501, updateUserProfileServiceCall.getMessage());
+
+        return ResponseEntity.ok(response);
     }
 
+    /* ----------------------------------------------------------------
+     * 🔑 Set New Password
+     * ---------------------------------------------------------------- */
     @PutMapping("/set-new-password")
     public ResponseEntity<UserProfileResponse> setNewPassword(
-            @AuthenticationPrincipal TokenVerificationResult tokenUser,
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
             @RequestBody UserProfileRequest request) {
 
-        if (tokenUser == null) {
-            return unauthorizedResponse(401, "You are not authorized to perform this action. Please login to continue.");
+        AuthContext auth = extractAuth(authHeader);
+
+        if (auth == null) {
+            return unauthorized(401, "Unauthorized");
         }
 
-        if (!tokenUser.getUsername().equals(request.getUsername())) {
-            return unauthorizedResponse(403, "You can only update your own password.");
+        if (!auth.username.equals(request.getUsername())) {
+            return unauthorized(403, "You can only update your own password.");
         }
 
-        request.setUsername(tokenUser.getUsername());
+        request.setUserId(auth.userId);
 
         UserProfileResponse response = userprofileService.setNewPassword(request);
 
-        if (response.isSuccess()) {
-            return ResponseEntity.ok(response);
+        if (!response.isSuccess()) {
+            return unauthorized(400, response.getMessage());
         }
 
-        return unauthorizedResponse(501, response.getMessage());
+        return ResponseEntity.ok(response);
     }
-
 }

@@ -5,7 +5,7 @@ import java.util.EnumMap;
 
 import org.springframework.stereotype.Component;
 
-import app.invrz.accounts.utils.Tokenizer.TokenType;
+import app.invrz.accounts.enums.TokenType;
 
 /**
  * Centralized configuration for token-related settings.
