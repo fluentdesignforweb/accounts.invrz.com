@@ -1,8 +1,15 @@
 package app.invrz.accounts.userpreference;
 
-import app.invrz.accounts.userpreference.contracts.UserPreferenceRequest;
+import app.invrz.accounts.userpreference.contracts.ChangeEmailRequest;
+import app.invrz.accounts.userpreference.contracts.ChangePhoneRequest;
+import app.invrz.accounts.userpreference.contracts.ChangeUsernameRequest;
+import app.invrz.accounts.userpreference.contracts.EnableDisable2FARequest;
+import app.invrz.accounts.userpreference.contracts.EnableDisableAuthMethodRequest;
+import app.invrz.accounts.userpreference.contracts.ReactivateDeactivateAccountRequest;
+import app.invrz.accounts.userpreference.contracts.ResetPasswordRequest;
+import app.invrz.accounts.userpreference.contracts.SetPreferredLoginRequest;
+import app.invrz.accounts.userpreference.contracts.UpdateBasicInfoRequest;
 import app.invrz.accounts.userpreference.contracts.UserPreferenceResponse;
-import app.invrz.accounts.userpreference.contracts.UserPreferenceResult;
 import app.invrz.accounts.utils.TokenService;
 
 import java.util.UUID;
@@ -58,17 +65,18 @@ public class UserPreferenceController {
     }
 
     private ResponseEntity<UserPreferenceResponse> unauthorized(int status, String message) {
-        UserPreferenceResult result = new UserPreferenceResult(null, null, 0, null, null, null, false, false);
-        return ResponseEntity.status(status).body(new UserPreferenceResponse(false, message, result));
+        UserPreferenceResponse result = new UserPreferenceResponse(false, message, status);
+        return ResponseEntity.status(status).body(result);
     }
 
     /* ----------------------------------------------------------------
-     * 📱 Verify Phone Number
+     * 📝 Update Basic Information
+     * Target Model: UserProfileModel
      * ---------------------------------------------------------------- */
-    @PostMapping("/verify-phone-number")
-    public ResponseEntity<UserPreferenceResponse> verifyPhoneNumber(
+    @PostMapping("/update-basic-info")
+    public ResponseEntity<UserPreferenceResponse> updateBasicInfo(
             @RequestHeader(value = "Authorization", required = false) String authHeader,
-            @RequestBody UserPreferenceRequest request) {
+            @RequestBody UpdateBasicInfoRequest request) {
 
         AuthContext auth = extractAuth(authHeader);
 
@@ -77,50 +85,22 @@ public class UserPreferenceController {
         }
 
         if (!auth.username.equals(request.getUsername())) {
-            return unauthorized(403, "You can only update your own profile.");
+            return unauthorized(403, "You can only update your own information.");
         }
 
-        request.setUserId(auth.userId);
-
-        return ResponseEntity.ok(UserPreferenceService.verifyPhoneNumber(request));
-    }
-
-    /* ----------------------------------------------------------------
-     * ✏️ Update Profile
-     * ---------------------------------------------------------------- */
-    @PutMapping("/update-profile")
-    public ResponseEntity<UserPreferenceResponse> updateProfile(
-            @RequestHeader(value = "Authorization", required = false) String authHeader,
-            @RequestBody UserPreferenceRequest request) {
-
-        AuthContext auth = extractAuth(authHeader);
-
-        if (auth == null) {
-            return unauthorized(401, "Unauthorized");
-        }
-
-        if (!auth.username.equals(request.getUsername())) {
-            return unauthorized(403, "You can only update your own profile.");
-        }
-
-        request.setUserId(auth.userId);
-
-        UserPreferenceResponse response = UserPreferenceService.updateUserPreference(request);
-
-        if (!response.isSuccess()) {
-            return unauthorized(400, response.getMessage());
-        }
+        UserPreferenceResponse response = UserPreferenceService.updateBasicInfo(request);
 
         return ResponseEntity.ok(response);
     }
 
     /* ----------------------------------------------------------------
-     * 🔑 Set New Password
+     * 🔄 Set Preferred Login Type
+     * Target Model: UserAuthSettingsModel
      * ---------------------------------------------------------------- */
-    @PutMapping("/set-new-password")
-    public ResponseEntity<UserPreferenceResponse> setNewPassword(
+    @PostMapping("/set-preferred-login")
+    public ResponseEntity<UserPreferenceResponse> setPreferredLogin(
             @RequestHeader(value = "Authorization", required = false) String authHeader,
-            @RequestBody UserPreferenceRequest request) {
+            @RequestBody SetPreferredLoginRequest request) {
 
         AuthContext auth = extractAuth(authHeader);
 
@@ -128,17 +108,196 @@ public class UserPreferenceController {
             return unauthorized(401, "Unauthorized");
         }
 
-        if (!auth.username.equals(request.getUsername())) {
-            return unauthorized(403, "You can only update your own password.");
+        UserPreferenceResponse response = UserPreferenceService.setPreferredLogin(request);
+
+        return ResponseEntity.ok(response);
+    }
+
+    /* ----------------------------------------------------------------
+     * 🔒 Enable/Disable 2FA
+     * Target Model: UserAuthSettingsModel
+     * ---------------------------------------------------------------- */
+    @PostMapping("/enable-2fa")
+    public ResponseEntity<UserPreferenceResponse> enable2FA(
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
+            @RequestBody EnableDisable2FARequest request) {
+
+        AuthContext auth = extractAuth(authHeader);
+
+        if (auth == null) {
+            return unauthorized(401, "Unauthorized");
         }
 
-        request.setUserId(auth.userId);
+        UserPreferenceResponse response = UserPreferenceService.enableDisable2FA(request);
 
-        UserPreferenceResponse response = UserPreferenceService.setNewPassword(request);
+        return ResponseEntity.ok(response);
+    }
 
-        if (!response.isSuccess()) {
-            return unauthorized(400, response.getMessage());
+     /* ----------------------------------------------------------------
+     * 🔒 Disable 2FA
+     * Target Model: UserAuthSettingsModel
+     * ---------------------------------------------------------------- */
+    @PostMapping("/disable-2fa")
+    public ResponseEntity<UserPreferenceResponse> disable2FA(
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
+            @RequestBody EnableDisable2FARequest request) {
+
+        AuthContext auth = extractAuth(authHeader);
+
+        if (auth == null) {
+            return unauthorized(401, "Unauthorized");
         }
+
+        UserPreferenceResponse response = UserPreferenceService.enableDisable2FA(request);
+
+        return ResponseEntity.ok(response);
+    }
+
+    /* ----------------------------------------------------------------
+     * 🔑 Enable/Disable Auth Methods
+     * ---------------------------------------------------------------- */
+    @PostMapping("/enable-auth-method")
+    public ResponseEntity<UserPreferenceResponse> enableAuthMethod(
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
+            @RequestBody EnableDisableAuthMethodRequest request) {
+
+        AuthContext auth = extractAuth(authHeader);
+
+        if (auth == null) {
+            return unauthorized(401, "Unauthorized");
+        }
+
+        UserPreferenceResponse response = UserPreferenceService.enableDisableAuthMethod(request);
+
+        return ResponseEntity.ok(response);
+    }
+
+    @PostMapping("/disable-auth-method")
+    public ResponseEntity<UserPreferenceResponse> disableAuthMethod(
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
+            @RequestBody EnableDisableAuthMethodRequest request) {
+
+        AuthContext auth = extractAuth(authHeader);
+
+        if (auth == null) {
+            return unauthorized(401, "Unauthorized");
+        }
+
+        UserPreferenceResponse response = UserPreferenceService.enableDisableAuthMethod(request);
+
+        return ResponseEntity.ok(response);
+    }
+
+    /* ----------------------------------------------------------------
+     * ✏️ Change Username
+     * ---------------------------------------------------------------- */
+    @PostMapping("/change-username")
+    public ResponseEntity<UserPreferenceResponse> changeUsername(
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
+            @RequestBody ChangeUsernameRequest request) {
+
+        AuthContext auth = extractAuth(authHeader);
+
+        if (auth == null) {
+            return unauthorized(401, "Unauthorized");
+        }
+
+        UserPreferenceResponse response = UserPreferenceService.changeUsername(request);
+
+        return ResponseEntity.ok(response);
+    }
+
+    /* ----------------------------------------------------------------
+     * 📞 Change Phone Number
+     * ---------------------------------------------------------------- */
+    @PutMapping("/change-phone")
+    public ResponseEntity<UserPreferenceResponse> changePhone(
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
+            @RequestBody ChangePhoneRequest request) {
+
+        AuthContext auth = extractAuth(authHeader);
+
+        if (auth == null) {
+            return unauthorized(401, "Unauthorized");
+        }
+
+        UserPreferenceResponse response = UserPreferenceService.changePhone(request);
+
+        return ResponseEntity.ok(response);
+    }
+
+    /* ----------------------------------------------------------------
+     * 📧 Change Email
+     * ---------------------------------------------------------------- */
+    @PutMapping("/change-email")
+    public ResponseEntity<UserPreferenceResponse> changeEmail(
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
+            @RequestBody ChangeEmailRequest request) {
+
+        AuthContext auth = extractAuth(authHeader);
+
+        if (auth == null) {
+            return unauthorized(401, "Unauthorized");
+        }
+
+        UserPreferenceResponse response = UserPreferenceService.changeEmail(request);
+
+        return ResponseEntity.ok(response);
+    }
+
+    /* ----------------------------------------------------------------
+     * 🔑 Reset Password
+     * ---------------------------------------------------------------- */
+    @PutMapping("/reset-password")
+    public ResponseEntity<UserPreferenceResponse> resetPassword(
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
+            @RequestBody ResetPasswordRequest request) {
+
+        AuthContext auth = extractAuth(authHeader);
+
+        if (auth == null) {
+            return unauthorized(401, "Unauthorized");
+        }
+
+        UserPreferenceResponse response = UserPreferenceService.resetPassword(request);
+
+        return ResponseEntity.ok(response);
+    }
+
+    /* ----------------------------------------------------------------
+     * ❌ Deactivate Account
+     * ---------------------------------------------------------------- */
+    @PutMapping("/deactivate-account")
+    public ResponseEntity<UserPreferenceResponse> deactivateAccount(
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
+            @RequestBody ReactivateDeactivateAccountRequest request) {
+
+        AuthContext auth = extractAuth(authHeader);
+
+        if (auth == null) {
+            return unauthorized(401, "Unauthorized");
+        }
+
+        UserPreferenceResponse response = UserPreferenceService.deactivateReactivateAccount(request);
+
+        return ResponseEntity.ok(response);
+    }
+
+    /* ----------------------------------------------------------------
+     * 🔄 Reactivate Account
+     * ---------------------------------------------------------------- */
+    @PostMapping("/reactivate-account")
+    public ResponseEntity<UserPreferenceResponse> reactivateAccount(
+            @RequestHeader(value = "Authorization", required = false) String authHeader,
+            @RequestBody ReactivateDeactivateAccountRequest request) {
+
+        AuthContext auth = extractAuth(authHeader);
+
+        if (auth == null) {
+            return unauthorized(401, "Unauthorized");
+        }
+
+        UserPreferenceResponse response = UserPreferenceService.deactivateReactivateAccount(request);
 
         return ResponseEntity.ok(response);
     }

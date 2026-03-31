@@ -3,12 +3,12 @@ package app.invrz.accounts.userpreference.contracts;
 public class UserPreferenceResponse {
     private boolean success;
     private String message;
-    private UserPreferenceResult data;
+    private int statusCode;
 
-    public UserPreferenceResponse(boolean success, String message, UserPreferenceResult data) {
+    public UserPreferenceResponse(boolean success, String message, int statusCode) {
         this.success = success;
         this.message = message;
-        this.data = data;
+        this.statusCode = statusCode;
     }
 
     // Getters and Setters
@@ -29,11 +29,11 @@ public class UserPreferenceResponse {
         this.message = message;
     }
 
-    public UserPreferenceResult getData() {
-        return data;
+    public int getStatusCode() {
+        return statusCode;
     }
 
-    public void setData(UserPreferenceResult data) {
-        this.data = data;
+    public void setStatusCode(int statusCode) {
+        this.statusCode = statusCode;
     }
 }
