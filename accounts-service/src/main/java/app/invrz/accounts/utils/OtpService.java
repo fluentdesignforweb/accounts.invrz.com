@@ -25,7 +25,7 @@ public class OtpService {
     }
 
     // Generate OTP and store as hash in challenge
-    public String sendOtp(UserAuthModel user, UserLoginChallengeModel challenge) {
+    public String sendOtp(UserAuthModel user, UserLoginChallengeModel challenge, String clientId) {
 
         String otp = generateRandomOtp();
 
@@ -39,9 +39,9 @@ public class OtpService {
 
         // Send OTP via email or SMS
         if (user.getEmail() != null) {
-            magicLinkSender.sendToEmail(user.getEmail(), null, otp, "otp");
+            magicLinkSender.sendToEmail(user.getEmail(), null, otp, clientId);
         } else if (user.getPhone() != null) {
-            magicLinkSender.sendToPhone(user.getPhone(), null, otp, "otp");
+            magicLinkSender.sendToPhone(user.getPhone(), null, otp, clientId);
         }
 
         return otp;

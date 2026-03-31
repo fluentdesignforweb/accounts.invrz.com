@@ -1,16 +1,12 @@
 package app.invrz.accounts.userprofile;
 
 import java.util.Optional;
-import java.util.UUID;
 
-import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
 
 import app.invrz.accounts.model.UserAuthModel;
 import app.invrz.accounts.model.UserProfileModel;
 import app.invrz.accounts.repository.UserAuthRepository;
-import app.invrz.accounts.userprofile.contracts.UserProfileRequest;
 import app.invrz.accounts.userprofile.contracts.UserProfileResponse;
 import app.invrz.accounts.userprofile.contracts.UserProfileResult;
 
@@ -18,19 +14,9 @@ import app.invrz.accounts.userprofile.contracts.UserProfileResult;
 public class UserProfileService {
 
     private final UserAuthRepository userAuthRepository;
-    private final PasswordEncoder passwordEncoder;
 
-    public UserProfileService(UserAuthRepository userAuthRepository, PasswordEncoder passwordEncoder) {
+    public UserProfileService(UserAuthRepository userAuthRepository) {
         this.userAuthRepository = userAuthRepository;
-        this.passwordEncoder = passwordEncoder;
-    }
-
-    /* ------------------------------
-       🧩 Helper: fetch user by user id
-       ------------------------------ */
-    private Optional<UserAuthModel> findUser(UUID userId) {
-        if (userId == null) return Optional.empty();
-        return userAuthRepository.findById(userId);
     }
 
     /* ------------------------------
@@ -47,7 +33,7 @@ public class UserProfileService {
     public UserProfileResponse getUserProfile(String username) {
             return findUserByUserame(username)
                 .map(user -> buildProfileResponse(user, 2))
-                .orElse(new UserProfileResponse(false, "User not found", null));
+                .orElse(new UserProfileResponse(false, "User not found", null, -1));
     }
 
     /* ------------------------------
@@ -56,7 +42,7 @@ public class UserProfileService {
     public UserProfileResponse getVisitorProfile(String username) {
             return findUserByUserame(username)
                 .map(user -> buildProfileResponse(user, 1))
-                .orElse(new UserProfileResponse(false, "User not found", null));
+                .orElse(new UserProfileResponse(false, "User not found", null, -1));
     }
 
     /* ------------------------------
@@ -65,7 +51,7 @@ public class UserProfileService {
     public UserProfileResponse getLimitedProfile(String username) {
             return findUserByUserame(username)
                 .map(user -> buildProfileResponse(user, 0))
-                .orElse(new UserProfileResponse(false, "User not found", null));
+                .orElse(new UserProfileResponse(false, "User not found", null, -1));
     }
 
     private UserProfileResponse buildProfileResponse(UserAuthModel user, int viewLevel) {
@@ -112,92 +98,6 @@ public class UserProfileService {
                 break;
         }
 
-        return new UserProfileResponse(true, "Profile retrieved", result);
-    }
-
-    /* ------------------------------
-       ✏️ Update profile
-       ------------------------------ */
-    @Transactional
-    public UserProfileResponse updateUserProfile(UserProfileRequest request) {
-        return findUser(request.getUserId())
-                .map(user -> {
-                    UserProfileModel profile = user.getProfile();
-                    if (profile == null) {
-                        profile = new UserProfileModel();
-                        user.setProfile(profile);
-                    }
-
-                    boolean updated = false;
-
-                    if (request.getFullName() != null && !request.getFullName().equals(profile.getName())) {
-                        profile.setName(request.getFullName());
-                        updated = true;
-                    }
-                    if (request.getAge() != null && !request.getAge().equals(profile.getAge())) {
-                        profile.setAge(request.getAge());
-                        updated = true;
-                    }
-                    if (request.getProfilePictureUrl() != null &&
-                            !request.getProfilePictureUrl().equals(profile.getProfilePictureUrl())) {
-                        profile.setProfilePictureUrl(request.getProfilePictureUrl());
-                        updated = true;
-                    }
-                    if (request.getPhoneNumber() != null &&
-                            !request.getPhoneNumber().equals(user.getPhone())) {
-                        user.setPhone(request.getPhoneNumber());
-                        user.setPhoneVerified(false); // require re-verification
-                        updated = true;
-                    }
-                    if (request.getPassword() != null && !request.getPassword().isBlank()) {
-                        user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
-                        user.setTokenVersion(user.getTokenVersion() + 1);
-                        updated = true;
-                    }
-
-                    if (updated) userAuthRepository.save(user);
-
-                    return buildProfileResponse(user, 2);
-                })
-                .orElse(new UserProfileResponse(false, "User not found", null));
-    }
-
-    /* ------------------------------
-       🔑 Update password only
-       ------------------------------ */
-    @Transactional
-    public UserProfileResponse setNewPassword(UserProfileRequest request) {
-        return findUser(request.getUserId())
-                .map(user -> {
-                    if (request.getPassword() == null || request.getPassword().length() < 8) {
-                        return new UserProfileResponse(false, "Password must be at least 8 characters", null);
-                    }
-                    user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
-                    user.setTokenVersion(user.getTokenVersion() + 1);
-                    userAuthRepository.save(user);
-                    return buildProfileResponse(user, 2);
-                })
-                .orElse(new UserProfileResponse(false, "User not found", null));
-    }
-
-    /* ------------------------------
-       📱 Verify phone (minimal SSO compatible)
-       ------------------------------ */
-    @Transactional
-    public UserProfileResponse verifyPhoneNumber(UserProfileRequest request) {
-        return findUser(request.getUserId())
-                .map(user -> {
-                    if (request.getPhoneNumber() == null) {
-                        return new UserProfileResponse(false, "Phone number required", null);
-                    }
-                    // Mark phone for verification
-                    user.setPhone(request.getPhoneNumber());
-                    user.setPhoneVerified(false);
-                    userAuthRepository.save(user);
-
-                    // In SSO, OTP/magic-link verification is now handled by AuthService
-                    return buildProfileResponse(user, 2);
-                })
-                .orElse(new UserProfileResponse(false, "User not found", null));
+        return new UserProfileResponse(true, "Profile retrieved", result, viewLevel);
     }
 }

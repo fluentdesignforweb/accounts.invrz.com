@@ -40,7 +40,6 @@ public final class TokenConfig {
      * @return The configured TTL duration, defaults to 5 minutes if type is not found
      */
     public static Duration getTtl(TokenType type) {
-        System.out.println("token type - " + type);
         return TTL_MAP.getOrDefault(type, Duration.ofMinutes(5));
     }
 }

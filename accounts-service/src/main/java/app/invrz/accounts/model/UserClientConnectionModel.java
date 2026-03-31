@@ -5,7 +5,7 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
-@Table(name = "user_client_connections")
+@Table(name = "user_client_connection")
 public class UserClientConnectionModel {
 
     @Id

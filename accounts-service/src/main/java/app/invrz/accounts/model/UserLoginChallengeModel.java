@@ -7,7 +7,7 @@ import java.util.UUID;
 import app.invrz.accounts.enums.AuthMethod;
 
 @Entity
-@Table(name = "login_challenges")
+@Table(name = "user_login_challenge")
 public class UserLoginChallengeModel {
 
     @Id

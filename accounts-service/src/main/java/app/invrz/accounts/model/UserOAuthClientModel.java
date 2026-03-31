@@ -4,7 +4,7 @@ import jakarta.persistence.*;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "oauth_clients")
+@Table(name = "user_oauth_client")
 public class UserOAuthClientModel {
 
     @Id

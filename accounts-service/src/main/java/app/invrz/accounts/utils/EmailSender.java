@@ -22,57 +22,63 @@ public class EmailSender {
 
             helper.setTo(email);
             helper.setSubject("Your Invrz Login Link & OTP");
+            if ("oauth-signup".equals(purpose)) {
+                helper.setSubject("Welcome to Invrz! Confirm Your Email");
+            }
             helper.setText(buildEmailContent(link, otp, purpose), true);
-
+            
             mailSender.send(message);
         } catch (MessagingException e) {
             throw new RuntimeException("Failed to send email to " + email, e);
         }
     }
 
-    public void sendToPhone(String phone, String token, String otp, String purpose) {
-        String link = buildLink(token, purpose);
-
+    public void sendToPhone(String phone, String link, String otp, String purpose) {
         // TODO: Replace with real SMS provider (Twilio, Nexmo, etc.)
         System.out.println("Sending magic link for purpose '" + purpose + "' to phone: " + phone);
         System.out.println("Link: " + link);
         System.out.println("OTP: " + otp);
     }
 
-    private String buildLink(String token, String purpose) {
-        String suffix = "";
-
-        if (purpose != null && purpose.startsWith("passwordlesslogin")) {
-            suffix = purpose.substring("passwordlesslogin".length());
-        }
-
-        switch (suffix) {
-            case "setpassword":
-                return "http://localhost:5173/verifytwofa/" + token + "/setpassword";
-            case "reset-password":
-                return "http://localhost:5173/verifytwofa/" + token + "/reset-password";
-            default:
-                return "http://localhost:5173/verifytwofa/" + token;
-        }
-    }
-
     private String buildEmailContent(String magicLink, String otp, String purpose) {
-        return """
-            <div style="font-family: Arial, sans-serif; font-size: 14px;">
-                <p>Hi,</p>
-                <p>You requested a %s. Click the button below to continue:</p>
-                <p style="text-align: center;">
-                    <a href="%s" style="background-color: #0078D4; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;">
-                        Continue to Invrz
-                    </a>
-                </p>
-                <p>Or use this One-Time Password (OTP):</p>
-                <p style="font-size: 18px; font-weight: bold; text-align: center;">%s</p>
-                <p>This link and OTP will expire in 5 minutes.</p>
-                <p>If you didn’t request this, please ignore this email.</p>
-                <br>
-                <p>— Invrz Team</p>
-            </div>
-            """.formatted(purpose, magicLink, otp);
+        if (magicLink != null && !magicLink.isEmpty()) {
+            return """
+                <div style="font-family: Arial, sans-serif; font-size: 14px;">
+                    <p>Hi,</p>
+                    <p>You requested a %s. Click the button below to continue:</p>
+                    <p style="text-align: center;">
+                        <a href="%s" style="background-color: #0078D4; color: white; padding: 10px 20px; text-decoration: none; border-radius: 5px;">
+                            Continue to Invrz
+                        </a>
+                    </p>
+                    <p>This link will expire in 5 minutes.</p>
+                    <p>If you didn't request this, please ignore this email.</p>
+                    <br>
+                    <p>— Invrz Team</p>
+                </div>
+                """.formatted(purpose, magicLink, otp);
+        } else if (otp != null && !otp.isEmpty()) {
+            return """
+                <div style="font-family: Arial, sans-serif; font-size: 14px;">
+                    <p>Hi,</p>
+                    <p>Your OTP for %s is:</p>
+                    <h2 style="text-align: center; background-color: #f0f0f0; padding: 10px;">%s</h2>
+                    <p>This OTP will expire in 5 minutes.</p>
+                    <p>If you didn't request this, please ignore this email.</p>
+                    <br>
+                    <p>— Invrz Team</p>
+                </div>
+                """.formatted(purpose, otp);
+        } else {
+            return """
+                <div style="font-family: Arial, sans-serif; font-size: 14px;">
+                    <p>Hi,</p>
+                    <p>You have a new notification regarding your Invrz account for the purpose of %s.</p>
+                    <p>Please log in to your account to view the details.</p>
+                    <br>
+                    <p>— Invrz Team</p>
+                </div>
+                """.formatted(purpose);
+        }
     }
 }

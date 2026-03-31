@@ -1,6 +1,5 @@
 package app.invrz.accounts.userprofile;
 
-import app.invrz.accounts.userprofile.contracts.UserProfileRequest;
 import app.invrz.accounts.userprofile.contracts.UserProfileResponse;
 import app.invrz.accounts.userprofile.contracts.UserProfileResult;
 import app.invrz.accounts.utils.TokenService;
@@ -43,8 +42,7 @@ public class UserProfileController {
         }
 
         try {
-            String token = authHeader.substring(7);
-            DecodedJWT decoded = tokenService.verifyAccessToken(token);
+            DecodedJWT decoded = tokenService.verifyAccessToken(authHeader);
 
             return new AuthContext(
                 UUID.fromString(decoded.getSubject()),
@@ -57,7 +55,7 @@ public class UserProfileController {
 
     private ResponseEntity<UserProfileResponse> unauthorized(int status, String message) {
         UserProfileResult result = new UserProfileResult(null, null, 0, null, null, null, false, false);
-        return ResponseEntity.status(status).body(new UserProfileResponse(false, message, result));
+        return ResponseEntity.status(status).body(new UserProfileResponse(false, message, result, -1));
     }
 
     /* ----------------------------------------------------------------
@@ -80,88 +78,10 @@ public class UserProfileController {
             return ResponseEntity.ok(userprofileService.getVisitorProfile(username));
         }
 
-        // Own profile
-        return ResponseEntity.ok(userprofileService.getUserProfile(auth.username));
-    }
-
-    /* ----------------------------------------------------------------
-     * 📱 Verify Phone Number
-     * ---------------------------------------------------------------- */
-    @PostMapping("/verify-phone-number")
-    public ResponseEntity<UserProfileResponse> verifyPhoneNumber(
-            @RequestHeader(value = "Authorization", required = false) String authHeader,
-            @RequestBody UserProfileRequest request) {
-
-        AuthContext auth = extractAuth(authHeader);
-
-        if (auth == null) {
-            return unauthorized(401, "Unauthorized");
+        if (auth.username.equals(username)) {
+            return ResponseEntity.ok(userprofileService.getUserProfile(auth.username));
         }
 
-        if (!auth.username.equals(request.getUsername())) {
-            return unauthorized(403, "You can only update your own profile.");
-        }
-
-        request.setUserId(auth.userId);
-
-        return ResponseEntity.ok(userprofileService.verifyPhoneNumber(request));
-    }
-
-    /* ----------------------------------------------------------------
-     * ✏️ Update Profile
-     * ---------------------------------------------------------------- */
-    @PutMapping("/update-profile")
-    public ResponseEntity<UserProfileResponse> updateProfile(
-            @RequestHeader(value = "Authorization", required = false) String authHeader,
-            @RequestBody UserProfileRequest request) {
-
-        AuthContext auth = extractAuth(authHeader);
-
-        if (auth == null) {
-            return unauthorized(401, "Unauthorized");
-        }
-
-        if (!auth.username.equals(request.getUsername())) {
-            return unauthorized(403, "You can only update your own profile.");
-        }
-
-        request.setUserId(auth.userId);
-
-        UserProfileResponse response = userprofileService.updateUserProfile(request);
-
-        if (!response.isSuccess()) {
-            return unauthorized(400, response.getMessage());
-        }
-
-        return ResponseEntity.ok(response);
-    }
-
-    /* ----------------------------------------------------------------
-     * 🔑 Set New Password
-     * ---------------------------------------------------------------- */
-    @PutMapping("/set-new-password")
-    public ResponseEntity<UserProfileResponse> setNewPassword(
-            @RequestHeader(value = "Authorization", required = false) String authHeader,
-            @RequestBody UserProfileRequest request) {
-
-        AuthContext auth = extractAuth(authHeader);
-
-        if (auth == null) {
-            return unauthorized(401, "Unauthorized");
-        }
-
-        if (!auth.username.equals(request.getUsername())) {
-            return unauthorized(403, "You can only update your own password.");
-        }
-
-        request.setUserId(auth.userId);
-
-        UserProfileResponse response = userprofileService.setNewPassword(request);
-
-        if (!response.isSuccess()) {
-            return unauthorized(400, response.getMessage());
-        }
-
-        return ResponseEntity.ok(response);
+        return unauthorized(401, "unauthorized access");
     }
 }

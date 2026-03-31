@@ -25,7 +25,7 @@ public class MagicLinkService {
         this.magicLinkSender = magicLinkSender;
     }
 
-    public void sendLink(UserAuthModel user, UserLoginChallengeModel challenge) {
+    public void sendLink(UserAuthModel user, UserLoginChallengeModel challenge, String clientId) {
 
         String rawToken = UUID.randomUUID().toString();
 
@@ -37,9 +37,9 @@ public class MagicLinkService {
         String link = buildLink(rawToken, challenge.getChallengeId());
 
         if (user.getEmail() != null) {
-            magicLinkSender.sendToEmail(user.getEmail(), link, null, "magiclinklogin");
+            magicLinkSender.sendToEmail(user.getEmail(), link, null, clientId);
         } else if (user.getPhone() != null) {
-            magicLinkSender.sendToPhone(user.getPhone(), link, null, "magiclinklogin");
+            magicLinkSender.sendToPhone(user.getPhone(), link, null, clientId);
         }
     }
 
@@ -63,7 +63,7 @@ public class MagicLinkService {
     }
 
     private String buildLink(String token, UUID challengeId) {
-        return "http://localhost:5173/auth/magic?token=" + token +
-            "&challengeId=" + challengeId;
+        return "http://localhost:8082/api/auth/verify?challengeId=" + challengeId +
+            "&token=" + token;
     }
 }

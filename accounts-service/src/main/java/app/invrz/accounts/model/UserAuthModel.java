@@ -5,12 +5,12 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
-@Table(name = "auth_users")
+@Table(name = "user_auth")
 public class UserAuthModel {
 
     @Id
     @GeneratedValue
-    private UUID id;
+    private UUID userId;
 
     @Column(unique = true)
     private String email;
@@ -34,12 +34,16 @@ public class UserAuthModel {
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
-    UserAuthSettingsModel authSettings;
-    UserProfileModel profile;
+    @OneToOne(mappedBy = "user", cascade = CascadeType.ALL)
+    private UserAuthSettingsModel authSettings;
+
+    @OneToOne(mappedBy = "user", cascade = CascadeType.ALL)
+    private UserProfileModel profile;
 
     @PrePersist
     void onCreate() {
         createdAt = LocalDateTime.now();
+        updatedAt = LocalDateTime.now();
     }
 
     @PreUpdate
@@ -49,12 +53,12 @@ public class UserAuthModel {
 
     // Getters and Setters    
 
-    public UUID getId() {
-        return id;
+    public UUID getUserId() {
+        return userId;
     }
 
-    public void setId(UUID id) {
-        this.id = id;
+    public void setUserId(UUID userId) {
+        this.userId = userId;
     }
 
     public String getEmail() {

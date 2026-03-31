@@ -28,10 +28,27 @@ public class AuthController {
     }
 
     /**
-     * Verify authentication (password, OTP, magic link)
+     * Verify authentication using password, OTP
      */
     @PostMapping("/verify")
     public ResponseEntity<AuthVerifyResponse> verify(@RequestBody AuthVerifyRequest request) {
+        AuthVerifyResponse response = authService.verify(request);
+        return ResponseEntity.ok(response);
+    }
+
+    /**
+     * Verify authentication using magic link (email click)
+     */
+    @GetMapping("/verify")
+    public ResponseEntity<AuthVerifyResponse> verifyMagicLink(
+            @RequestParam String challengeId,
+            @RequestParam String token) {
+
+        AuthVerifyRequest request = new AuthVerifyRequest();
+        request.setChallengeId(challengeId);
+        request.setMagicToken(token);
+
+
         AuthVerifyResponse response = authService.verify(request);
         return ResponseEntity.ok(response);
     }

@@ -7,11 +7,16 @@ import java.util.UUID;
 import app.invrz.accounts.enums.AuthMethod;
 
 @Entity
-@Table(name = "user_auth_settings")
+@Table(name = "user_auth_setting")
 public class UserAuthSettingsModel {
 
     @Id
     private UUID userId;
+
+    @OneToOne
+    @MapsId
+    @JoinColumn(name = "user_id")
+    private UserAuthModel user;
 
     @ElementCollection(fetch = FetchType.EAGER)
     @CollectionTable(name = "user_enabled_auth_methods")
@@ -31,6 +36,14 @@ public class UserAuthSettingsModel {
 
     public void setUserId(UUID userId) {
         this.userId = userId;
+    }
+
+    public UserAuthModel getUser() {
+        return user;
+    }
+
+    public void setUser(UserAuthModel user) {
+        this.user = user;
     }
 
     public Set<AuthMethod> getEnabledMethods() {

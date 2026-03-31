@@ -28,8 +28,9 @@ public class SecurityConfig {
             .csrf(csrf -> csrf.disable())
             .cors(cors -> cors.configure(http))
             .authorizeHttpRequests(auth -> auth
+                .requestMatchers("/api/userprofile").permitAll()
                 .requestMatchers("/api/twofa/logout-all").authenticated()
-                .requestMatchers("/api/userprofile/**").authenticated()
+                .requestMatchers("/api/userpreference/**").authenticated()
                 .anyRequest().permitAll()
             )
             .addFilterBefore(jwtAuthFilter, UsernamePasswordAuthenticationFilter.class)

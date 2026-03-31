@@ -6,7 +6,7 @@ import java.time.Instant;
 import java.util.UUID;
 
 @Entity
-@Table(name = "user_sessions")
+@Table(name = "user_session")
 public class UserSessionModel {
 
     @Id

@@ -27,17 +27,18 @@ public class JwtAuthFilter extends OncePerRequestFilter {
     }
 
     @Override
-    protected void doFilterInternal(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response, @NonNull FilterChain filterChain)
-            throws ServletException, IOException {
-
+    protected void doFilterInternal(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response,
+    @NonNull FilterChain filterChain)
+    throws ServletException, IOException {
         String authHeader = request.getHeader("Authorization");
+        // debug here
+        
         if (authHeader != null) {
             DecodedJWT result = tokenService.verifyAccessToken(authHeader);
-            
+
             if (result != null) {
-                UsernamePasswordAuthenticationToken authentication =
-                        new UsernamePasswordAuthenticationToken(
-                                result, null, List.of()); // You can add roles here
+                UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
+                        result, null, List.of()); // You can add roles here
 
                 SecurityContextHolder.getContext().setAuthentication(authentication);
             }

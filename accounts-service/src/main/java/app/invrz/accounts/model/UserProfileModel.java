@@ -5,21 +5,31 @@ import java.time.LocalDateTime;
 import java.util.UUID;
 
 @Entity
-@Table(name = "user_profiles")
+@Table(name = "user_profile")
 public class UserProfileModel {
 
     @Id
     private UUID userId;
 
+    @OneToOne
+    @MapsId
+    @JoinColumn(name = "user_id")
+    private UserAuthModel user;
+
     private String name;
     private Integer age;
 
-    @Column(columnDefinition = "TEXT")
+    @Column(name = "profile_picture_url", columnDefinition = "TEXT")
     private String profilePictureUrl;
 
     private String referralCode;
 
     private LocalDateTime updatedAt;
+
+    @PreUpdate
+    void onUpdate() {
+        updatedAt = LocalDateTime.now();
+    }
     
     // Getters and Setters
 
@@ -29,6 +39,14 @@ public class UserProfileModel {
 
     public void setUserId(UUID userId) {
         this.userId = userId;
+    }
+
+    public UserAuthModel getUser() {
+        return user;
+    }
+
+    public void setUser(UserAuthModel user) {
+        this.user = user;
     }
 
     public String getName() {

@@ -62,7 +62,7 @@ public class AuthService {
             .orElseThrow(() -> new RuntimeException("Invalid credentials"));
 
         UserAuthSettingsModel settings = authSettingsRepository
-            .findById(user.getId())
+            .findById(user.getUserId())
             .orElseThrow(() -> new RuntimeException("Auth settings not found"));
 
         // Resolve method
@@ -70,7 +70,7 @@ public class AuthService {
 
         // Create challenge
         UserLoginChallengeModel challenge = new UserLoginChallengeModel();
-        challenge.setUserId(user.getId());
+        challenge.setUserId(user.getUserId());
         challenge.setMethod(method);
         challenge.setVerified(false);
         challenge.setCreatedAt(LocalDateTime.now());
@@ -81,11 +81,11 @@ public class AuthService {
         // Send challenge
         switch (method) {
             case OTP:
-                otpService.sendOtp(user, challenge);
+                otpService.sendOtp(user, challenge, request.getClientId());
                 break;
 
             case MAGIC_LINK:
-                magicLinkService.sendLink(user, challenge);
+                magicLinkService.sendLink(user, challenge, request.getClientId());
                 break;
 
             case PASSWORD:
@@ -160,7 +160,7 @@ public class AuthService {
                 otpService.verifyOtp(challenge, request.getOtp());
                 break;
 
-                case MAGIC_LINK:
+            case MAGIC_LINK:
                 if (request.getMagicToken() == null) {
                     throw new RuntimeException("Magic token required");
                 }
@@ -179,6 +179,26 @@ public class AuthService {
         String accessToken = tokenService.generateAccessToken(user);
         String refreshToken = tokenService.generateRefreshToken(user);
         String idToken = tokenService.generateIdToken(user);
+
+        // Verify tokens (debug)
+        System.out.println("Verifying issued tokens...");
+        try {
+            System.out.println("Access Token: " + tokenService.verifyAccessToken(accessToken));
+        } catch (Exception e) {
+            System.err.println("Access Token verification failed: " + e.getMessage());
+        }
+
+        try {
+            System.out.println("Refresh Token: " + tokenService.verifyRefreshToken(refreshToken));
+        } catch (Exception e) {
+            System.err.println("Refresh Token verification failed: " + e.getMessage());
+        }
+
+        try {
+            System.out.println("ID Token: " + tokenService.verifyAccessToken(idToken));
+        } catch (Exception e) {
+            System.err.println("ID Token verification failed: " + e.getMessage());
+        }
 
         return new AuthVerifyResponse(
             true,

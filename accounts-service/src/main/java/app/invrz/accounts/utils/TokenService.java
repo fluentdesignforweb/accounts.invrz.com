@@ -14,6 +14,7 @@ import org.springframework.stereotype.Service;
 
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
+import java.util.Base64;
 import java.util.Date;
 import java.util.Optional;
 import java.util.UUID;
@@ -36,14 +37,19 @@ public class TokenService {
         Instant now = Instant.now();
         Instant expiry = now.plus(15, ChronoUnit.MINUTES);
 
-        return JWT.create()
+        String token = JWT.create()
                 .withIssuer("invrz")
-                .withSubject(user.getId().toString())
-                .withClaim("email", user.getEmail())
+                .withSubject(user.getUserId().toString())
+                .withClaim("username", user.getUsername())
                 .withClaim("auth_method", user.getAuthSettings().getPreferredMethod().name())
                 .withIssuedAt(Date.from(now))
                 .withExpiresAt(Date.from(expiry))
                 .sign(Algorithm.HMAC256(jwtSecret));
+
+        // Log the generated token
+        System.out.println("Generated Access Token: " + token);
+
+        return token;
     }
 
     // -----------------------
@@ -54,7 +60,7 @@ public class TokenService {
 
         // store refresh token in DB with TTL and version
         UserSessionModel session = new UserSessionModel();
-        session.setUserId(user.getId());
+        session.setUserId(user.getUserId());
         session.setRefreshToken(token);
         session.setCreatedAt(Instant.now());
         session.setExpiresAt(Instant.now().plus(30, ChronoUnit.DAYS));
@@ -74,7 +80,7 @@ public class TokenService {
 
         return JWT.create()
                 .withIssuer("invrz")
-                .withSubject(user.getId().toString())
+                .withSubject(user.getUserId().toString())
                 .withClaim("username", user.getUsername())
                 .withClaim("name", user.getProfile().getName())
                 .withIssuedAt(Date.from(now))
@@ -86,6 +92,10 @@ public class TokenService {
     // Verify Access Token
     // -----------------------
     public DecodedJWT verifyAccessToken(String token) {
+        
+        if (token.startsWith("Bearer ")) {
+            token = token.substring(7);
+        }
         JWTVerifier verifier = JWT.require(Algorithm.HMAC256(jwtSecret))
                 .withIssuer("invrz")
                 .build();
