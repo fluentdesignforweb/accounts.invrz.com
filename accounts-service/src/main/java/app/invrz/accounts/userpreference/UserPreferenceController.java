@@ -49,11 +49,8 @@ public class UserPreferenceController {
             return null;
         }
 
-        System.err.println("Extracting auth from header: " + authHeader);
-
         try {
-            String token = authHeader.substring(7);
-            DecodedJWT decoded = tokenService.verifyAccessToken(token);
+            DecodedJWT decoded = tokenService.verifyAccessToken(authHeader);
 
             return new AuthContext(
                 UUID.fromString(decoded.getSubject()),
@@ -80,17 +77,12 @@ public class UserPreferenceController {
 
         AuthContext auth = extractAuth(authHeader);
 
-        if (auth == null) {
-            return unauthorized(401, "Unauthorized");
+        if (auth.userId.equals(request.getUserId())) {
+            UserPreferenceResponse response = UserPreferenceService.updateBasicInfo(request);
+            return ResponseEntity.ok(response);
         }
-
-        if (!auth.username.equals(request.getUsername())) {
-            return unauthorized(403, "You can only update your own information.");
-        }
-
-        UserPreferenceResponse response = UserPreferenceService.updateBasicInfo(request);
-
-        return ResponseEntity.ok(response);
+    
+        return unauthorized(403, "You can only update your own information.");
     }
 
     /* ----------------------------------------------------------------
@@ -104,13 +96,12 @@ public class UserPreferenceController {
 
         AuthContext auth = extractAuth(authHeader);
 
-        if (auth == null) {
-            return unauthorized(401, "Unauthorized");
+        if (auth.userId.equals(request.getUserId())) {
+            UserPreferenceResponse response = UserPreferenceService.setPreferredLogin(request);
+            return ResponseEntity.ok(response);
         }
 
-        UserPreferenceResponse response = UserPreferenceService.setPreferredLogin(request);
-
-        return ResponseEntity.ok(response);
+        return unauthorized(403, "You can only update your own information.");
     }
 
     /* ----------------------------------------------------------------
@@ -124,13 +115,12 @@ public class UserPreferenceController {
 
         AuthContext auth = extractAuth(authHeader);
 
-        if (auth == null) {
-            return unauthorized(401, "Unauthorized");
+        if (auth.userId.equals(request.getUserId())) {
+            UserPreferenceResponse response = UserPreferenceService.enableDisable2FA(request);
+            return ResponseEntity.ok(response);
         }
 
-        UserPreferenceResponse response = UserPreferenceService.enableDisable2FA(request);
-
-        return ResponseEntity.ok(response);
+        return unauthorized(403, "You can only update your own information.");
     }
 
      /* ----------------------------------------------------------------
@@ -144,13 +134,12 @@ public class UserPreferenceController {
 
         AuthContext auth = extractAuth(authHeader);
 
-        if (auth == null) {
-            return unauthorized(401, "Unauthorized");
+        if (auth.userId.equals(request.getUserId())) {
+            UserPreferenceResponse response = UserPreferenceService.enableDisable2FA(request);
+            return ResponseEntity.ok(response);
         }
 
-        UserPreferenceResponse response = UserPreferenceService.enableDisable2FA(request);
-
-        return ResponseEntity.ok(response);
+        return unauthorized(403, "You can only update your own information.");
     }
 
     /* ----------------------------------------------------------------
@@ -163,13 +152,12 @@ public class UserPreferenceController {
 
         AuthContext auth = extractAuth(authHeader);
 
-        if (auth == null) {
-            return unauthorized(401, "Unauthorized");
+        if (auth.userId.equals(request.getUserId())) {
+            UserPreferenceResponse response = UserPreferenceService.enableDisableAuthMethod(request);
+            return ResponseEntity.ok(response);
         }
 
-        UserPreferenceResponse response = UserPreferenceService.enableDisableAuthMethod(request);
-
-        return ResponseEntity.ok(response);
+        return unauthorized(403, "You can only update your own information.");
     }
 
     @PostMapping("/disable-auth-method")
@@ -179,13 +167,12 @@ public class UserPreferenceController {
 
         AuthContext auth = extractAuth(authHeader);
 
-        if (auth == null) {
-            return unauthorized(401, "Unauthorized");
+        if (auth.userId.equals(request.getUserId())) {
+            UserPreferenceResponse response = UserPreferenceService.enableDisableAuthMethod(request);
+            return ResponseEntity.ok(response);
         }
 
-        UserPreferenceResponse response = UserPreferenceService.enableDisableAuthMethod(request);
-
-        return ResponseEntity.ok(response);
+        return unauthorized(403, "You can only update your own information.");
     }
 
     /* ----------------------------------------------------------------
@@ -198,13 +185,12 @@ public class UserPreferenceController {
 
         AuthContext auth = extractAuth(authHeader);
 
-        if (auth == null) {
-            return unauthorized(401, "Unauthorized");
+        if (auth.userId.equals(request.getUserId())) {
+            UserPreferenceResponse response = UserPreferenceService.changeUsername(request);
+            return ResponseEntity.ok(response);
         }
 
-        UserPreferenceResponse response = UserPreferenceService.changeUsername(request);
-
-        return ResponseEntity.ok(response);
+        return unauthorized(403, "You can only update your own information.");
     }
 
     /* ----------------------------------------------------------------
@@ -217,13 +203,12 @@ public class UserPreferenceController {
 
         AuthContext auth = extractAuth(authHeader);
 
-        if (auth == null) {
-            return unauthorized(401, "Unauthorized");
+        if (auth.userId.equals(request.getUserId())) {
+            UserPreferenceResponse response = UserPreferenceService.changePhone(request);
+            return ResponseEntity.ok(response);
         }
 
-        UserPreferenceResponse response = UserPreferenceService.changePhone(request);
-
-        return ResponseEntity.ok(response);
+        return unauthorized(403, "You can only update your own information.");
     }
 
     /* ----------------------------------------------------------------
@@ -236,13 +221,12 @@ public class UserPreferenceController {
 
         AuthContext auth = extractAuth(authHeader);
 
-        if (auth == null) {
-            return unauthorized(401, "Unauthorized");
+        if (auth.userId.equals(request.getUserId())) {
+            UserPreferenceResponse response = UserPreferenceService.changeEmail(request);
+            return ResponseEntity.ok(response);
         }
 
-        UserPreferenceResponse response = UserPreferenceService.changeEmail(request);
-
-        return ResponseEntity.ok(response);
+        return unauthorized(403, "You can only update your own information.");
     }
 
     /* ----------------------------------------------------------------
@@ -255,13 +239,12 @@ public class UserPreferenceController {
 
         AuthContext auth = extractAuth(authHeader);
 
-        if (auth == null) {
-            return unauthorized(401, "Unauthorized");
+        if (auth.userId.equals(request.getUserId())) {
+            UserPreferenceResponse response = UserPreferenceService.resetPassword(request);
+            return ResponseEntity.ok(response);
         }
 
-        UserPreferenceResponse response = UserPreferenceService.resetPassword(request);
-
-        return ResponseEntity.ok(response);
+        return unauthorized(403, "You can only update your own information.");
     }
 
     /* ----------------------------------------------------------------
@@ -274,13 +257,12 @@ public class UserPreferenceController {
 
         AuthContext auth = extractAuth(authHeader);
 
-        if (auth == null) {
-            return unauthorized(401, "Unauthorized");
+        if (auth.userId.equals(request.getUserId())) {
+            UserPreferenceResponse response = UserPreferenceService.deactivateReactivateAccount(request);
+            return ResponseEntity.ok(response);
         }
 
-        UserPreferenceResponse response = UserPreferenceService.deactivateReactivateAccount(request);
-
-        return ResponseEntity.ok(response);
+        return unauthorized(403, "You can only update your own information.");
     }
 
     /* ----------------------------------------------------------------
@@ -293,12 +275,11 @@ public class UserPreferenceController {
 
         AuthContext auth = extractAuth(authHeader);
 
-        if (auth == null) {
-            return unauthorized(401, "Unauthorized");
+        if (auth.userId.equals(request.getUserId())) {
+            UserPreferenceResponse response = UserPreferenceService.deactivateReactivateAccount(request);
+            return ResponseEntity.ok(response);
         }
 
-        UserPreferenceResponse response = UserPreferenceService.deactivateReactivateAccount(request);
-
-        return ResponseEntity.ok(response);
+        return unauthorized(403, "You can only update your own information.");
     }
 }

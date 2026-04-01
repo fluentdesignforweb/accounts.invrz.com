@@ -7,6 +7,7 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 import app.invrz.accounts.model.UserAuthModel;
+import app.invrz.accounts.model.UserProfileModel;
 import app.invrz.accounts.repository.UserAuthRepository;
 import app.invrz.accounts.userpreference.contracts.ChangeEmailRequest;
 import app.invrz.accounts.userpreference.contracts.ChangePhoneRequest;
@@ -18,6 +19,8 @@ import app.invrz.accounts.userpreference.contracts.ResetPasswordRequest;
 import app.invrz.accounts.userpreference.contracts.SetPreferredLoginRequest;
 import app.invrz.accounts.userpreference.contracts.UpdateBasicInfoRequest;
 import app.invrz.accounts.userpreference.contracts.UserPreferenceResponse;
+import jakarta.transaction.Transactional;
+import app.invrz.accounts.audit.Logger;
 
 @Service
 public class UserPreferenceService {
@@ -86,8 +89,37 @@ public class UserPreferenceService {
         throw new UnsupportedOperationException("Unimplemented method 'setPreferredLogin'");
     }
 
+    @Transactional
     public UserPreferenceResponse updateBasicInfo(UpdateBasicInfoRequest request) {
-        // TODO Auto-generated method stub
-        throw new UnsupportedOperationException("Unimplemented method 'updateBasicInfo'");
+        UserAuthModel user = findUser(request.getUserId()).orElse(null);
+        if (user == null) {
+            return new UserPreferenceResponse(false, "User not found", 404);
+        }
+
+        UserProfileModel profile = user.getProfile();
+        if (profile == null) {
+            profile = new UserProfileModel();
+            profile.setUser(user);
+        }
+
+        // Update optional fields
+        if (request.getName() != null && !request.getName().isEmpty()) {
+            profile.setName(request.getName());
+        }
+        if (request.getAge() > 13 && request.getAge() < 120) {
+            profile.setAge(request.getAge());
+        }
+        if (request.getPhoto() != null && !request.getPhoto().isEmpty()) {
+            profile.setProfilePictureUrl(request.getPhoto());
+        }
+
+        // Save changes
+        try {
+            userAuthRepository.save(user);
+            return new UserPreferenceResponse(true, "Basic information updated successfully", 200);
+        } catch (Exception e) {
+            Logger.error("Error updating user profile for userId: {} with error: {}", request.getUserId(), e.getMessage());
+            return new UserPreferenceResponse(false, "An error occurred while updating the profile", 500);
+        }
     }
 }
