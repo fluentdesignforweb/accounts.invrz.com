@@ -2,9 +2,11 @@ package app.invrz.accounts.userpreference.contracts;
 
 import java.util.UUID;
 
+import app.invrz.accounts.enums.AuthMethod;
+
 public class EnableDisableAuthMethodRequest {
     private UUID userId;
-    private String authMethod;
+    private AuthMethod authMethod;
 
     // Getters and setters
     public UUID getUserId() {
@@ -15,11 +17,11 @@ public class EnableDisableAuthMethodRequest {
         this.userId = userId;
     }
 
-    public String getAuthMethod() {
+    public AuthMethod getAuthMethod() {
         return authMethod;
     }
 
-    public void setAuthMethod(String authMethod) {
+    public void setAuthMethod(AuthMethod authMethod) {
         this.authMethod = authMethod;
     }
 }

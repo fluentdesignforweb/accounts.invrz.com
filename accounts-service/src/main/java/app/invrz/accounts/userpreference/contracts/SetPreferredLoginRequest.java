@@ -2,10 +2,12 @@ package app.invrz.accounts.userpreference.contracts;
 
 import java.util.UUID;
 
+import app.invrz.accounts.enums.AuthMethod;
+
 public class SetPreferredLoginRequest {
     private UUID userId;
     private String username;
-    private String preferredLoginType;
+    private AuthMethod preferredLoginType;
 
     // Getters and setters
     public UUID getUserId() {
@@ -24,11 +26,11 @@ public class SetPreferredLoginRequest {
         this.username = username;
     }
 
-    public String getPreferredLoginType() {
+    public AuthMethod getPreferredLoginType() {
         return preferredLoginType;
     }
 
-    public void setPreferredLoginType(String preferredLoginType) {
+    public void setPreferredLoginType(AuthMethod preferredLoginType) {
         this.preferredLoginType = preferredLoginType;
     }
 }
