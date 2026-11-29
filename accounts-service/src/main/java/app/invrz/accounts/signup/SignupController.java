@@ -3,15 +3,13 @@ package app.invrz.accounts.signup;
 import app.invrz.accounts.signup.contracts.SignupRequest;
 import app.invrz.accounts.signup.contracts.SignupResponse;
 
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
-@RequestMapping("/api")
+@RequestMapping("/api/accounts")
 public class SignupController {
 
-    @Autowired
     private final SignupService signupService;
 
     public SignupController(SignupService signupService) {

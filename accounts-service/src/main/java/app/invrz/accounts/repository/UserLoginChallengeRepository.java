@@ -1,0 +1,11 @@
+package app.invrz.accounts.repository;
+
+import app.invrz.accounts.model.UserLoginChallengeModel;
+
+import java.util.UUID;
+
+import org.springframework.data.jpa.repository.JpaRepository;
+
+public interface UserLoginChallengeRepository extends JpaRepository<UserLoginChallengeModel, UUID> {
+    // user login challenge management methods
+}

@@ -8,8 +8,9 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-import app.invrz.accounts.utils.Tokenizer.TokenVerificationResult;
-import app.invrz.accounts.utils.Tokenizer.Tokenizer;
+import com.auth0.jwt.interfaces.DecodedJWT;
+
+import app.invrz.accounts.utils.TokenService;
 import io.micrometer.common.lang.NonNull;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.ServletException;
@@ -19,25 +20,25 @@ import jakarta.servlet.http.HttpServletResponse;
 @Component
 public class JwtAuthFilter extends OncePerRequestFilter {
 
-    private final Tokenizer tokenizer;
+    private final TokenService tokenService;
 
-    public JwtAuthFilter(Tokenizer tokenizer) {
-        this.tokenizer = tokenizer;
+    public JwtAuthFilter(TokenService tokenService) {
+        this.tokenService = tokenService;
     }
 
     @Override
-    protected void doFilterInternal(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response, @NonNull FilterChain filterChain)
-            throws ServletException, IOException {
-
+    protected void doFilterInternal(@NonNull HttpServletRequest request, @NonNull HttpServletResponse response,
+    @NonNull FilterChain filterChain)
+    throws ServletException, IOException {
         String authHeader = request.getHeader("Authorization");
+        // debug here
+        
         if (authHeader != null) {
-            TokenVerificationResult result = tokenizer.verifyAuthToken(authHeader);
-            
-            if (result.isSuccess()) {
-                // System.out.println("token data - " + result.getToken() + ", " + result.getUsername()); // Working as expected
-                UsernamePasswordAuthenticationToken authentication =
-                        new UsernamePasswordAuthenticationToken(
-                                result, null, List.of()); // You can add roles here
+            DecodedJWT result = tokenService.verifyAccessToken(authHeader);
+
+            if (result != null) {
+                UsernamePasswordAuthenticationToken authentication = new UsernamePasswordAuthenticationToken(
+                        result, null, List.of()); // You can add roles here
 
                 SecurityContextHolder.getContext().setAuthentication(authentication);
             }

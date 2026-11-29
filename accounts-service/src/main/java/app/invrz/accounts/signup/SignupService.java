@@ -1,121 +1,86 @@
 package app.invrz.accounts.signup;
 
-import app.invrz.accounts.model.UserModel;
-import app.invrz.accounts.repository.UserRepository;
-import app.invrz.accounts.signup.contracts.SignupRequest;
-import app.invrz.accounts.signup.contracts.SignupResponse;
-import app.invrz.accounts.signup.model.SignupResult;
-import app.invrz.accounts.utils.MagicLinkSender;
-import app.invrz.accounts.utils.Otpfier.Otpfier;
-import app.invrz.accounts.utils.Otpfier.OtpfierObj;
-import app.invrz.accounts.utils.Tokenizer.Tokenizer;
-import app.invrz.accounts.utils.Tokenizer.TokenizerObj;
-import jakarta.transaction.Transactional;
-
-import java.security.SecureRandom;
-import java.util.Optional;
-import java.util.Random;
-
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import jakarta.transaction.Transactional;
+
+import app.invrz.accounts.model.UserAuthModel;
+import app.invrz.accounts.model.UserProfileModel;
+import app.invrz.accounts.model.UserAuthSettingsModel;
+import app.invrz.accounts.repository.UserAuthRepository;
+import app.invrz.accounts.signup.contracts.SignupRequest;
+import app.invrz.accounts.signup.contracts.SignupResponse;
+import app.invrz.accounts.auth.AuthService;
+import app.invrz.accounts.auth.contracts.AuthInitiateRequest;
+import app.invrz.accounts.auth.contracts.AuthInitiateResponse;
+import app.invrz.accounts.enums.AuthMethod;
+import app.invrz.accounts.enums.ChallengePurpose;
 
 @Service
 public class SignupService {
-    
-    private static final Random RANDOM = new SecureRandom();
 
-    private final UserRepository userRepository;
-    private final MagicLinkSender magicLinkSender;
-    private final Tokenizer tokenizer;
-    private final Otpfier otpfier;
+    private final UserAuthRepository userAuthRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AuthService authService;
 
-    public SignupService(UserRepository userRepository, MagicLinkSender magicLinkSender, Tokenizer tokenizer, Otpfier otpfier, PasswordEncoder passwordEncoder) {
-        this.userRepository = userRepository;
-        this.magicLinkSender = magicLinkSender;
-        this.tokenizer = tokenizer;
-        this.otpfier = otpfier;
+    public SignupService(
+        UserAuthRepository userAuthRepository,
+        PasswordEncoder passwordEncoder,
+        AuthService authService
+    ) {
+        this.userAuthRepository = userAuthRepository;
         this.passwordEncoder = passwordEncoder;
+        this.authService = authService;
     }
 
     @Transactional
     public SignupResponse signup(SignupRequest request) {
-        String email = request.getEmail();
 
-        UserStatus userStatus = getUserStatusByEmail(email);
-
-        switch (userStatus) {
-            case VERIFIED:
-                // User already exists and is verified
-                return buildMagicLinkResponse(false, email, "signup", "Email id is already registered. Please login or reset your password.");
-            case UNVERIFIED:
-                // Proceed to send new magic link
-                return buildMagicLinkResponse(true, email, "signup", "Resent magic link. Please verify your email.");
-            case NOT_FOUND:
-                // Create user in DB
-                createNewUser(request);
-                return buildMagicLinkResponse(true, email, "signup", "Magic link sent. Please verify your email.");
-            default:
-                throw new SignupException("Unexpected user status.");
-        }
-    }
-
-    private SignupResponse buildMagicLinkResponse(boolean isSuccess, String email, String purpose, String message) {
-        SignupResult result = new SignupResult(isSuccess, true, email, purpose, 900); // 15 min
-
-        if(isSuccess){
-            TokenizerObj tokenData = new TokenizerObj(email, "email", purpose, System.currentTimeMillis(), 1);
-            String token = tokenizer.generateToken(tokenData);
-
-            // Build and send OTP for 2FA
-            OtpfierObj otpData = new OtpfierObj(
-                    email,
-                    "magic",
-                    String.format("%06d", RANDOM.nextInt(1_000_000)),
-                    ""
-            );
-            String otpString = otpfier.generateOtp(otpData);
-
-            magicLinkSender.sendToEmail(email, token, otpString, purpose);
+        // 1️⃣ Check if email already exists
+        if (userAuthRepository.findByEmail(request.getEmail()).isPresent()) {
+            return new SignupResponse(false, "Email already registered");
         }
 
-        return new SignupResponse(result, message);
-    }
+        // 2️⃣ Create UserAuthModel
+        UserAuthModel user = new UserAuthModel();
+        user.setEmail(request.getEmail());
+        user.setPasswordHash(passwordEncoder.encode(request.getPassword()));
+        user.setUsername(request.getUsername() != null ? request.getUsername() : request.getEmail());
+        if (request.getPhone() != null) user.setPhone(request.getPhone());
 
-    private UserStatus getUserStatusByEmail(String email) {
-        Optional<UserModel> existingUser = userRepository.findByEmail(email);
+        user.setEmailVerified(false);
+        user.setPhoneVerified(false);
+        user.setActive(true);
 
-        if (existingUser.isPresent()) {
-            return existingUser.get().isVerified() ? UserStatus.VERIFIED : UserStatus.UNVERIFIED;
-        } else {
-            return UserStatus.NOT_FOUND;
+        // 3️⃣ Create UserProfileModel and link via @MapsId
+        UserProfileModel profile = new UserProfileModel();
+        profile.setName(request.getName());
+        profile.setUser(user);      // crucial: sets the user reference
+        user.setProfile(profile);   // optional: keeps bidirectional link
+
+        // 4️⃣ Create UserAuthSettingsModel and link to user
+        UserAuthSettingsModel settings = new UserAuthSettingsModel();
+        settings.setUser(user);     // link directly to user
+        settings.setEnabledMethods(java.util.Set.of(AuthMethod.PASSWORD, AuthMethod.MAGIC_LINK));
+        settings.setPreferredMethod(AuthMethod.PASSWORD);
+        user.setAuthSettings(settings);  // optional: if you have mappedBy in UserAuthModel
+
+        // 5️⃣ Save user (profile and settings will cascade automatically)
+        userAuthRepository.save(user);
+
+        // 6️⃣ Initiate auth using magic link to verify email
+        AuthInitiateResponse authResponse = authService.initiate(new AuthInitiateRequest() {{
+            setIdentifier(request.getEmail());
+            setAuthMethod(AuthMethod.MAGIC_LINK);
+            setClientId("oauth-signup"); // for tracking source of auth
+            setRedirectUri(getRedirectUri());
+            setPurpose(ChallengePurpose.SIGNUP); // specify the purpose
+        }});
+
+        if(authResponse == null || !authResponse.isSuccess()) {
+            return new SignupResponse(false, "Signup successful but failed to send verification email");
         }
-    }
 
-    private void createNewUser(SignupRequest request) {
-        UserModel newUser = new UserModel();
-        // newUser.setUserId(UUID.randomUUID());
-        newUser.setEmail(request.getEmail());
-        newUser.setPhone(request.getPhone());
-        newUser.setName(request.getName());
-        newUser.setUsertype(request.getUsertype());
-        newUser.setPasswordless(true); // assuming always passwordless for now
-        newUser.setVerified(false);
-        newUser.setActivated(false);
-        newUser.setReferralCode(request.getReferralCode());
-        newUser.setCreatedAt(java.time.LocalDateTime.now());
-        newUser.setPassword(passwordEncoder.encode(request.getPassword()));
-        newUser.setVersion(1);
-        newUser.setPhoneVerified(false);
-
-
-        userRepository.save(newUser);
-    }
-
-    // Enum for user lookup result
-    private enum UserStatus {
-        VERIFIED,
-        UNVERIFIED,
-        NOT_FOUND
+        return new SignupResponse(true, "Signup successful and verification email sent");
     }
 }
