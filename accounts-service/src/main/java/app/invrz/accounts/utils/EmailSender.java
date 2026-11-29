@@ -6,6 +6,8 @@ import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.mail.javamail.MimeMessageHelper;
 import org.springframework.stereotype.Service;
 
+import app.invrz.accounts.enums.ChallengePurpose;
+
 @Service
 public class EmailSender {
 
@@ -22,7 +24,7 @@ public class EmailSender {
 
             helper.setTo(email);
             helper.setSubject("Your Invrz Login Link & OTP");
-            if ("oauth-signup".equals(purpose)) {
+            if (ChallengePurpose.SIGNUP.name().equals(purpose)) {
                 helper.setSubject("Welcome to Invrz! Confirm Your Email");
             }
             helper.setText(buildEmailContent(link, otp, purpose), true);

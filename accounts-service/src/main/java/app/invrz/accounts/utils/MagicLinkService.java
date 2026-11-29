@@ -7,6 +7,7 @@ import java.util.UUID;
 
 import org.springframework.stereotype.Service;
 
+import app.invrz.accounts.enums.ChallengePurpose;
 import app.invrz.accounts.model.UserAuthModel;
 import app.invrz.accounts.model.UserLoginChallengeModel;
 import app.invrz.accounts.repository.UserLoginChallengeRepository;
@@ -25,7 +26,7 @@ public class MagicLinkService {
         this.magicLinkSender = magicLinkSender;
     }
 
-    public void sendLink(UserAuthModel user, UserLoginChallengeModel challenge, String clientId) {
+    public void sendLink(UserAuthModel user, UserLoginChallengeModel challenge, ChallengePurpose purpose) {
 
         String rawToken = UUID.randomUUID().toString();
 
@@ -37,9 +38,9 @@ public class MagicLinkService {
         String link = buildLink(rawToken, challenge.getChallengeId());
 
         if (user.getEmail() != null) {
-            magicLinkSender.sendToEmail(user.getEmail(), link, null, clientId);
+            magicLinkSender.sendToEmail(user.getEmail(), link, null, purpose.name().toLowerCase());
         } else if (user.getPhone() != null) {
-            magicLinkSender.sendToPhone(user.getPhone(), link, null, clientId);
+            magicLinkSender.sendToPhone(user.getPhone(), link, null, purpose.name().toLowerCase());
         }
     }
 

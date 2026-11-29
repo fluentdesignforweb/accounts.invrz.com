@@ -4,6 +4,7 @@ import java.util.UUID;
 
 public class ResetPasswordRequest {
     private UUID userId;
+    private String currentPassword;
     private String newPassword;
 
     // Getters and setters
@@ -13,6 +14,14 @@ public class ResetPasswordRequest {
 
     public void setUserId(UUID userId) {
         this.userId = userId;
+    }
+
+    public String getCurrentPassword() {
+        return currentPassword;
+    }
+
+    public void setCurrentPassword(String currentPassword) {
+        this.currentPassword = currentPassword;
     }
 
     public String getNewPassword() {

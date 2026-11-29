@@ -81,11 +81,11 @@ public class AuthService {
         // Send challenge
         switch (method) {
             case OTP:
-                otpService.sendOtp(user, challenge, request.getClientId());
+                otpService.sendOtp(user, challenge, request.getChallengePurpose());
                 break;
 
             case MAGIC_LINK:
-                magicLinkService.sendLink(user, challenge, request.getClientId());
+                magicLinkService.sendLink(user, challenge, request.getChallengePurpose());
                 break;
 
             case PASSWORD:

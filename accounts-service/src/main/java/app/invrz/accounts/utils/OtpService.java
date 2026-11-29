@@ -1,5 +1,6 @@
 package app.invrz.accounts.utils;
 
+import app.invrz.accounts.enums.ChallengePurpose;
 import app.invrz.accounts.model.UserAuthModel;
 import app.invrz.accounts.model.UserLoginChallengeModel;
 import app.invrz.accounts.repository.UserLoginChallengeRepository;
@@ -25,7 +26,7 @@ public class OtpService {
     }
 
     // Generate OTP and store as hash in challenge
-    public String sendOtp(UserAuthModel user, UserLoginChallengeModel challenge, String clientId) {
+    public String sendOtp(UserAuthModel user, UserLoginChallengeModel challenge, ChallengePurpose purpose) {
 
         String otp = generateRandomOtp();
 
@@ -39,9 +40,9 @@ public class OtpService {
 
         // Send OTP via email or SMS
         if (user.getEmail() != null) {
-            magicLinkSender.sendToEmail(user.getEmail(), null, otp, clientId);
+            magicLinkSender.sendToEmail(user.getEmail(), null, otp, purpose.name().toLowerCase());
         } else if (user.getPhone() != null) {
-            magicLinkSender.sendToPhone(user.getPhone(), null, otp, clientId);
+            magicLinkSender.sendToPhone(user.getPhone(), null, otp, purpose.name().toLowerCase());
         }
 
         return otp;

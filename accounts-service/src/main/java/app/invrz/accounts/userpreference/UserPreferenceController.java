@@ -69,6 +69,7 @@ public class UserPreferenceController {
     /* ----------------------------------------------------------------
      * 📝 Update Basic Information
      * Target Model: UserProfileModel
+     * Not 2FA
      * ---------------------------------------------------------------- */
     @PostMapping("/update-basic-info")
     public ResponseEntity<UserPreferenceResponse> updateBasicInfo(
@@ -88,6 +89,7 @@ public class UserPreferenceController {
     /* ----------------------------------------------------------------
      * 🔄 Set Preferred Login Type
      * Target Model: UserAuthSettingsModel
+     * Not 2FA
      * ---------------------------------------------------------------- */
     @PostMapping("/set-preferred-login")
     public ResponseEntity<UserPreferenceResponse> setPreferredLogin(
@@ -107,6 +109,7 @@ public class UserPreferenceController {
     /* ----------------------------------------------------------------
      * 🔒 Enable/Disable 2FA
      * Target Model: UserAuthSettingsModel
+     * Not 2FA
      * ---------------------------------------------------------------- */
     @PostMapping("/enable-2fa")
     public ResponseEntity<UserPreferenceResponse> enable2FA(
@@ -123,10 +126,6 @@ public class UserPreferenceController {
         return unauthorized(403, "You can only update your own information.");
     }
 
-     /* ----------------------------------------------------------------
-     * 🔒 Disable 2FA
-     * Target Model: UserAuthSettingsModel
-     * ---------------------------------------------------------------- */
     @PostMapping("/disable-2fa")
     public ResponseEntity<UserPreferenceResponse> disable2FA(
             @RequestHeader(value = "Authorization", required = false) String authHeader,
@@ -144,6 +143,8 @@ public class UserPreferenceController {
 
     /* ----------------------------------------------------------------
      * 🔑 Enable/Disable Auth Methods
+     * Target Model: UserAuthSettingsModel
+     * Not 2FA
      * ---------------------------------------------------------------- */
     @PostMapping("/enable-auth-method")
     public ResponseEntity<UserPreferenceResponse> enableAuthMethod(
@@ -177,6 +178,8 @@ public class UserPreferenceController {
 
     /* ----------------------------------------------------------------
      * ✏️ Change Username
+     * Target Model: UserAuthodel
+     * Not 2FA
      * ---------------------------------------------------------------- */
     @PostMapping("/change-username")
     public ResponseEntity<UserPreferenceResponse> changeUsername(
@@ -195,6 +198,8 @@ public class UserPreferenceController {
 
     /* ----------------------------------------------------------------
      * 📞 Change Phone Number
+     * Target Model: UserAuthModel
+     * Requires Phone Number Validation
      * ---------------------------------------------------------------- */
     @PutMapping("/change-phone")
     public ResponseEntity<UserPreferenceResponse> changePhone(
@@ -213,6 +218,8 @@ public class UserPreferenceController {
 
     /* ----------------------------------------------------------------
      * 📧 Change Email
+     * Target Model: UserAuthModel
+     * Requires Email Validation
      * ---------------------------------------------------------------- */
     @PutMapping("/change-email")
     public ResponseEntity<UserPreferenceResponse> changeEmail(
@@ -231,6 +238,8 @@ public class UserPreferenceController {
 
     /* ----------------------------------------------------------------
      * 🔑 Reset Password
+     * Target Model: UserAuthModel
+     * Requires Current Password Validation
      * ---------------------------------------------------------------- */
     @PutMapping("/reset-password")
     public ResponseEntity<UserPreferenceResponse> resetPassword(
@@ -249,6 +258,8 @@ public class UserPreferenceController {
 
     /* ----------------------------------------------------------------
      * ❌ Deactivate Account
+     * Target Model: UserAuthModel
+     * Requires Password Validation
      * ---------------------------------------------------------------- */
     @PutMapping("/deactivate-account")
     public ResponseEntity<UserPreferenceResponse> deactivateAccount(
@@ -267,6 +278,8 @@ public class UserPreferenceController {
 
     /* ----------------------------------------------------------------
      * 🔄 Reactivate Account
+     * Target Model: UserAuthModel
+     * Not 2FA - to avoid friction
      * ---------------------------------------------------------------- */
     @PostMapping("/reactivate-account")
     public ResponseEntity<UserPreferenceResponse> reactivateAccount(

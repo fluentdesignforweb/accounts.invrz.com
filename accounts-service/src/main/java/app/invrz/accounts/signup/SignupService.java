@@ -14,6 +14,7 @@ import app.invrz.accounts.auth.AuthService;
 import app.invrz.accounts.auth.contracts.AuthInitiateRequest;
 import app.invrz.accounts.auth.contracts.AuthInitiateResponse;
 import app.invrz.accounts.enums.AuthMethod;
+import app.invrz.accounts.enums.ChallengePurpose;
 
 @Service
 public class SignupService {
@@ -73,6 +74,7 @@ public class SignupService {
             setAuthMethod(AuthMethod.MAGIC_LINK);
             setClientId("oauth-signup"); // for tracking source of auth
             setRedirectUri(getRedirectUri());
+            setPurpose(ChallengePurpose.SIGNUP); // specify the purpose
         }});
 
         if(authResponse == null || !authResponse.isSuccess()) {
